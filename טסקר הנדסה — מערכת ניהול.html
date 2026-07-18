@@ -1,0 +1,2790 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>טסקר הנדסה — מערכת ניהול</title>
+<style>
+  :root{
+    --navy:#1F2937; --navy2:#111827; --amber:#D97706; --amber-light:#FEF3C7;
+    --green:#16A34A; --green-light:#DCFCE7; --red:#DC2626; --red-light:#FEE2E2;
+    --blue:#2563EB; --blue-light:#DBEAFE; --gray-light:#F3F4F6;
+    --bg:#F3F4F6; --card:#FFFFFF; --border:#E5E7EB; --muted:#6B7280;
+  }
+  *{box-sizing:border-box;}
+  body{font-family:'Segoe UI',Arial,sans-serif; background:var(--bg); color:var(--navy); margin:0; direction:rtl; overflow-x:hidden;}
+  .app{max-width:1280px; width:100%; margin:0 auto; padding:1.25rem; box-sizing:border-box;}
+  .header{background:linear-gradient(135deg,var(--navy),var(--navy2)); color:#fff; border-radius:14px; padding:1.25rem 1.75rem; margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.5rem;}
+  .header h1{margin:0; font-size:19px; font-weight:600;}
+  .header p{margin:2px 0 0; font-size:12px; color:#D1D5DB;}
+  .badge{background:var(--amber); color:#1F2937; font-weight:700; font-size:10.5px; padding:4px 10px; border-radius:20px;}
+  .tabs{display:flex; gap:6px; margin-bottom:1rem; flex-wrap:wrap;}
+  .tab{padding:9px 16px; border-radius:9px; border:1px solid var(--border); background:var(--card); cursor:pointer; font-size:13px; font-weight:600; color:var(--muted);}
+  .tab.active{background:var(--navy); color:#fff; border-color:var(--navy);}
+  .card{background:var(--card); border:1px solid var(--border); border-radius:12px; padding:1.1rem; margin-bottom:1rem; overflow-x:auto; max-width:100%; box-sizing:border-box;}
+  .card h2{margin:0 0 .9rem; font-size:14.5px; font-weight:600;}
+  .card h3{margin:0 0 .6rem; font-size:12.5px; font-weight:700; color:var(--muted);}
+  .kpi-grid{display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:1rem;}
+  .kpi-grid-6{grid-template-columns:repeat(6,1fr);}
+  .kpi{background:var(--card); border:1px solid var(--border); border-radius:12px; padding:.9rem;}
+  .kpi .label{font-size:10.5px; color:var(--muted); margin:0 0 5px;}
+  .kpi .value{font-size:18px; font-weight:700; margin:0;}
+  .form-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:10px;}
+  .form-grid.cols2{grid-template-columns:repeat(2,1fr);}
+  .form-grid.cols3{grid-template-columns:repeat(3,1fr);}
+  .field{display:flex; flex-direction:column; gap:4px;}
+  .field.wide{grid-column:span 2; width:100%;}
+  .field label{font-size:11px; color:var(--muted); font-weight:600;}
+  .field input, .field select, .field textarea{padding:8px 9px; border:1px solid var(--border); border-radius:8px; font-size:12.5px; font-family:inherit; background:#FAFAFA; width:100%; box-sizing:border-box; max-width:100%;}
+  .field select[multiple]{height:84px;}
+  .field input:focus, .field select:focus{outline:2px solid var(--amber); background:#fff;}
+  .btn{background:var(--amber); color:#1F2937; border:none; border-radius:9px; padding:9px 20px; font-weight:700; font-size:12.5px; cursor:pointer; margin-top:10px;}
+  .btn:hover{filter:brightness(1.05);}
+  .btn.secondary{background:transparent; border:1px solid var(--border); color:var(--muted); padding:5px 10px; font-size:11px; margin-top:0;}
+  .btn.danger{color:var(--red); border-color:var(--red-light);}
+  .section-label{font-size:11px; font-weight:700; color:var(--amber); text-transform:uppercase; margin:14px 0 6px; letter-spacing:.03em;}
+  table{width:100%; border-collapse:collapse; font-size:11.5px;}
+  th{background:var(--navy); color:#fff; padding:6px 4px; text-align:center; font-weight:600;}
+  td{padding:6px 4px; border-bottom:1px solid var(--border); text-align:center;}
+  tr:hover td{background:#FAFAFA;}
+  .empty{text-align:center; color:var(--muted); padding:1.75rem; font-size:12.5px;}
+  .profit-pos{color:var(--green); font-weight:700;}
+  .profit-neg{color:var(--red); font-weight:700;}
+  .status-pill{display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700;}
+  .status-active{background:var(--green-light); color:#15803D;}
+  .status-inactive{background:var(--gray-light); color:var(--muted);}
+  .status-worked{background:var(--green-light); color:#15803D;}
+  .status-vacation{background:var(--blue-light); color:#1D4ED8;}
+  .status-sick{background:var(--red-light); color:#B91C1C;}
+  .status-waiting{background:var(--amber-light); color:#B45309;}
+  .status-conflict{background:#FCA5A5; color:#7F1D1D; font-weight:800;}
+  .note{font-size:11px; color:var(--muted); background:#FFF7ED; border:1px solid #FED7AA; border-radius:8px; padding:9px 13px; margin-bottom:1rem;}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:1rem;}
+  .day-nav{display:flex; align-items:center; gap:10px; margin-bottom:1rem; flex-wrap:wrap;}
+  .cell-small{font-size:10.5px; color:var(--muted);}
+  @media(max-width:800px){.kpi-grid{grid-template-columns:repeat(2,1fr);} .form-grid{grid-template-columns:1fr;} .grid2{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<div id="passwordGate" style="min-height:100vh; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#1F2937,#111827); direction:rtl;">
+  <div style="background:#fff; border-radius:16px; padding:2.5rem; max-width:380px; width:90%; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,.3);">
+    <div style="font-size:36px; margin-bottom:.5rem;">🔒</div>
+    <h2 style="margin:0 0 .3rem; font-size:18px; color:#1F2937;">טסקר הנדסה — מערכת ניהול</h2>
+    <p style="font-size:12.5px; color:#6B7280; margin:0 0 1.2rem;">גישה מוגבלת — הזן סיסמה להמשך</p>
+    <input type="password" id="passwordInput" placeholder="סיסמה" style="width:100%; padding:11px 12px; border:1px solid #E5E7EB; border-radius:9px; font-size:14px; text-align:center; box-sizing:border-box;">
+    <button id="passwordSubmit" style="width:100%; margin-top:12px; background:#D97706; color:#1F2937; border:none; border-radius:9px; padding:11px; font-weight:700; font-size:13.5px; cursor:pointer;">כניסה</button>
+    <p id="passwordError" style="color:#DC2626; font-size:12px; margin:10px 0 0; display:none;">סיסמה שגויה, נסה שוב</p>
+  </div>
+</div>
+
+<div class="app" id="mainApp" style="display:none;">
+
+  <div class="header">
+    <div>
+      <h1>טסקר הנדסה — מערכת ניהול תפעולית</h1>
+      <p>פרויקטים · עובדים וציוד · יומן עבודה · נוכחות · דאשבורד — הכל במקום אחד</p>
+    </div>
+    <span class="badge">גרסת הדגמה</span>
+  </div>
+
+  <div class="note" id="storageNote">⏳ טוען נתונים שמורים...</div>
+  <div id="editModeBar" style="display:flex; align-items:center; gap:10px; margin-bottom:1rem; padding:9px 13px; border-radius:8px; background:#FEF3C7; border:1px solid #FED7AA;">
+    <span id="editModeStatus" style="font-size:12.5px; font-weight:700; color:#B45309;">🔒 מצב צפייה בלבד</span>
+    <button class="btn secondary" id="adminLoginBtn" style="margin-right:auto;">🔑 כניסת מנהל (לעריכה)</button>
+  </div>
+  <div style="display:flex; gap:8px; margin-bottom:1rem;">
+    <button class="btn secondary" id="exportDataBtn">💾 ייצוא כל הנתונים לקובץ גיבוי</button>
+    <button class="btn secondary" id="importDataBtn">📂 ייבוא מקובץ גיבוי</button>
+    <input type="file" id="importFileInput" accept=".json" style="display:none;">
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="dashboard">📊 דאשבורד</button>
+    <button class="tab" data-tab="journal">📋 יומן עבודה</button>
+    <button class="tab" data-tab="dailyrevenue">💰 יומן הכנסות יומיות</button>
+    <button class="tab" data-tab="projects">🏗️ פרויקטים</button>
+    <button class="tab" data-tab="people">👷 עובדים וציוד</button>
+    <button class="tab" data-tab="attendance">📅 נוכחות</button>
+  </div>
+
+  <div id="dashboard-tab">
+    <button class="btn secondary" onclick="exportTabToExcel('dashboard-tab','דאשבורד_טסקר')" style="margin-bottom:1rem;">📥 ייצוא טאב זה לאקסל</button>
+    <div class="section-label">סיכום כל התקופה</div>
+    <div class="kpi-grid" id="kpiGrid1"></div>
+    <div class="section-label">התקופה הנוכחית</div>
+    <div class="kpi-grid kpi-grid-6" id="kpiGrid2"></div>
+
+    <div class="card">
+      <div class="day-nav" style="margin-bottom:.8rem;">
+        <button class="btn secondary" id="finPrevDay">◀ יום קודם</button>
+        <strong id="finDateLabel" style="font-size:14px;"></strong>
+        <button class="btn secondary" id="finNextDay">יום הבא ▶</button>
+        <button class="btn secondary" id="finTodayBtn">היום</button>
+      </div>
+      <div class="kpi-grid" id="finDayGrid" style="grid-template-columns:repeat(3,1fr);"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card" style="background:#F0FDF4; border-color:#86EFAC;" id="todayWorkersCard"></div>
+      <div class="card" style="background:#EFF6FF; border-color:#93C5FD;" id="todayEquipmentCard"></div>
+    </div>
+    <div class="card">
+      <div class="day-nav" style="margin-bottom:.9rem;">
+        <button class="btn secondary" id="dashPrevDay">◀ יום קודם</button>
+        <strong id="dashDateLabel" style="font-size:14px;"></strong>
+        <button class="btn secondary" id="dashNextDay">יום הבא ▶</button>
+        <button class="btn secondary" id="dashTodayBtn">היום</button>
+      </div>
+      <div class="grid2">
+        <div>
+          <h3>עובדים</h3>
+          <div id="todaySummary"></div>
+        </div>
+        <div>
+          <h3>ציוד</h3>
+          <div id="dashEquipmentStatus"></div>
+        </div>
+      </div>
+      <div style="margin-top:1rem;">
+        <h3>פרויקטים פעילים ביום זה</h3>
+        <div id="dashActiveProjects"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>הגדרת תקורה</h3>
+      <div class="form-grid cols3">
+        <div class="field"><label>תקורה חודשית קבועה (₪)</label><input type="number" id="overheadInput" value="150000"></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card"><h2>הכנסה מול הוצאה לפי פרויקט</h2><div style="position:relative; height:230px;"><canvas id="projChart"></canvas></div></div>
+      <div class="card"><h2>סטטוס פרויקטים</h2><div style="position:relative; height:230px;"><canvas id="statusChart"></canvas></div></div>
+    </div>
+    <div class="card"><h2>מגמת הכנסות יומית</h2><div style="position:relative; height:230px;"><canvas id="trendChart"></canvas></div></div>
+
+    <div class="card">
+      <h2>סיכום חודשי (עם תקורה ורווח נטו)</h2>
+      <div id="monthlyTableWrap"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>סיכום שבועי (8 שבועות אחרונים)</h2>
+        <div id="weeklyTableWrap"></div>
+      </div>
+      <div class="card">
+        <h2>תצוגה יומית (21 יום — 14 אחורה + היום + 6 קדימה)</h2>
+        <div id="dailyViewTableWrap"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>ציוד — ימי עבודה ואחוז ניצול</h2>
+      <div class="day-nav" style="margin-bottom:.8rem;">
+        <button class="btn secondary" id="equipUtilPrevMonth">◀ חודש קודם</button>
+        <strong id="equipUtilMonthLabel" style="font-size:14px;"></strong>
+        <button class="btn secondary" id="equipUtilNextMonth">חודש הבא ▶</button>
+        <button class="btn secondary" id="equipUtilThisMonth">החודש הנוכחי</button>
+      </div>
+      <div id="equipUtilWrap"></div>
+    </div>
+
+    <div class="card">
+      <h2>ציוד — הכנסות שנוצרו (לפי היומן)</h2>
+      <p style="font-size:11px; color:var(--muted); margin-top:-.4rem; margin-bottom:.8rem;">מבוסס על ה"הכנסה" שרשמת ברשומת יומן בכל יום שהכלי היה משובץ בו.</p>
+      <div class="day-nav" style="margin-bottom:.8rem;">
+        <button class="btn secondary" id="eqRevPrevMonth">◀ חודש קודם</button>
+        <strong id="eqRevMonthLabel" style="font-size:14px;"></strong>
+        <button class="btn secondary" id="eqRevNextMonth">חודש הבא ▶</button>
+        <button class="btn secondary" id="eqRevThisMonth">החודש הנוכחי</button>
+      </div>
+      <div id="equipRevenueWrap"></div>
+    </div>
+
+    <div class="card">
+      <h2>רווח / הפסד לפי פרויקט — פילוח חודשי</h2>
+      <div id="projectPLWrap"></div>
+    </div>
+  </div>
+
+  <div id="journal-tab" style="display:none;">
+    <button class="btn secondary" onclick="exportTabToExcel('journal-tab','יומן_עבודה')" style="margin-bottom:1rem;">📥 ייצוא טאב זה לאקסל</button>
+    <div class="tabs" style="margin-bottom:.7rem;">
+      <button class="tab active" id="viewGridBtn" onclick="switchJournalView('grid')">🗂️ תצוגת רשת (כמו אקסל)</button>
+      <button class="tab" id="viewListBtn" onclick="switchJournalView('list')">📋 תצוגת רשימה + הוספה מהירה</button>
+    </div>
+
+    <div id="journal-grid-view">
+      <div class="day-nav">
+        <button class="btn secondary" id="gridPrevWeek">◀ שבוע קודם</button>
+        <strong id="gridDateLabel" style="font-size:13px;"></strong>
+        <button class="btn secondary" id="gridNextWeek">שבוע הבא ▶</button>
+        <button class="btn secondary" id="gridTodayBtn">היום</button>
+      </div>
+      <div class="card" style="overflow:auto; max-height:70vh; position:relative;">
+        <div id="journalGridWrap"></div>
+        <p style="font-size:11px; color:var(--muted); margin-top:.7rem;">
+          לחץ על כל תא כדי לערוך. שדות עם רשימה (מנופאי/ראש צוות/מנוף וכו') ייפתחו כתפריט בחירה. הוצאות ורווח מחושבים אוטומטית.
+        </p>
+      </div>
+    </div>
+
+    <div id="journal-list-view" style="display:none;">
+    <div class="card">
+      <h2>הוספת יום עבודה</h2>
+      <div class="form-grid">
+        <div class="field"><label>תאריך</label><input type="date" id="f-date"></div>
+        <div class="field"><label>פרויקט</label><select id="f-project"></select></div>
+        <div class="field"><label>מנופאי</label><select id="f-operator"></select></div>
+        <div class="field"><label>ראש צוות</label><select id="f-lead"></select></div>
+      </div>
+      <div class="form-grid">
+        <div class="field wide"><label>צוות (בחר כמה, Ctrl+לחיצה)</label><select id="f-team" multiple></select></div>
+        <div class="field"><label>מנוף</label><select id="f-crane"></select></div>
+        <div class="field"><label>כלי עזר</label><select id="f-aux"></select></div>
+        <div class="field wide"><label>מפעילי בובקט (בחר כמה, Ctrl+לחיצה)</label><select id="f-bobcat" multiple></select></div>
+      </div>
+      <div class="form-grid">
+        <div class="field wide"><label>קבלני משנה (בחר כמה, Ctrl+לחיצה)</label><select id="f-sub" multiple></select></div>
+        <div class="field"><label>כמות עובדי הקבלן</label><input type="number" id="f-sub-workers" placeholder="0"></div>
+        <div class="field"><label>משעה</label><input type="time" id="f-sub-start"></div>
+        <div class="field"><label>עד שעה</label><input type="time" id="f-sub-end"></div>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>משעה (שעות עבודה)</label><input type="time" id="f-work-start"></div>
+        <div class="field"><label>עד שעה (שעות עבודה)</label><input type="time" id="f-work-end"></div>
+        <div class="field"><label>כמות אלמנטים</label><input type="number" id="f-elements" placeholder="0"></div>
+        <div class="field"><label>הכנסה / ביצוע (₪)</label><input type="number" id="f-revenue" placeholder="0"></div>
+      </div>
+      <div class="form-grid">
+        <div class="field wide"><label>הערות</label><input type="text" id="f-notes" placeholder="הערה חופשית"></div>
+      </div>
+      <div class="section-label">פירוט הוצאות</div>
+      <div class="form-grid cols3">
+        <div class="field"><label>הוצאות הובלות (₪)</label><input type="number" id="f-exp-transport" placeholder="0"></div>
+        <div class="field"><label>הוצאות צוות (₪)</label><input type="number" id="f-exp-team" placeholder="0"></div>
+        <div class="field"><label>הוצאות מנוף (₪)</label><input type="number" id="f-exp-crane" placeholder="0"></div>
+      </div>
+      <button class="btn" id="addJournalBtn">➕ הוסף רשומה</button>
+    </div>
+    <div class="card">
+      <h2>רשומות (<span id="entryCount">0</span>)</h2>
+      <input type="text" id="journalSearchInput" placeholder="🔍 חיפוש לפי פרויקט, שם עובד, קבלן..." style="width:100%; padding:9px 10px; border:1px solid var(--border); border-radius:8px; font-size:12.5px; margin-bottom:10px; box-sizing:border-box;">
+      <div id="journalTableWrap"></div>
+    </div>
+    </div>
+  </div>
+
+  <div id="dailyrevenue-tab" style="display:none;">
+    <button class="btn secondary" onclick="exportTabToExcel('dailyrevenue-tab','הכנסות_יומיות')" style="margin-bottom:1rem;">📥 ייצוא טאב זה לאקסל</button>
+    <div class="card">
+      <h2>הוספת יום</h2>
+      <div class="form-grid cols4">
+        <div class="field"><label>תאריך</label><input type="date" id="dr-date"></div>
+        <div class="field"><label>הכנסה (₪)</label><input type="number" id="dr-revenue" placeholder="0"></div>
+        <div class="field"><label>הוצאה (₪)</label><input type="number" id="dr-expense" placeholder="0"></div>
+      </div>
+      <button class="btn" id="addDailyRevenueBtn">➕ הוסף / עדכן יום</button>
+      <p style="font-size:11px; color:var(--muted); margin-top:.5rem;">אם כבר קיים תאריך כזה — הוא יתעדכן לערכים החדשים, לא ייכפל.</p>
+    </div>
+    <div class="card">
+      <h2>יומן הכנסות יומיות — כל התקופה (<span id="drCount">0</span> ימים)</h2>
+      <div style="max-height:60vh; overflow:auto;"><div id="dailyRevenueTableWrap"></div></div>
+    </div>
+  </div>
+
+  <div id="projects-tab" style="display:none;">
+    <button class="btn secondary" onclick="exportTabToExcel('projects-tab','פרויקטים')" style="margin-bottom:1rem;">📥 ייצוא טאב זה לאקסל</button>
+    <div class="card">
+      <h2>פרויקט חדש</h2>
+      <div class="form-grid">
+        <div class="field"><label>שם פרויקט</label><input type="text" id="p-name"></div>
+        <div class="field"><label>מיקום</label><input type="text" id="p-location"></div>
+        <div class="field"><label>מזמין</label><input type="text" id="p-client"></div>
+        <div class="field"><label>סטטוס</label><select id="p-status"><option value="פעיל">פעיל</option><option value="לא פעיל">לא פעיל</option></select></div>
+      </div>
+      <div class="field wide" style="margin-top:10px;">
+        <label>אילו שדות רלוונטיים לפרויקט הזה ביומן? (בטל סימון למה שלא צריך)</label>
+        <div style="display:flex; gap:8px; margin:4px 0;">
+          <button type="button" class="btn secondary" id="pFieldsSelectAll">✅ בחר הכל</button>
+          <button type="button" class="btn secondary" id="pFieldsClearAll">⬜ נקה הכל</button>
+        </div>
+        <div id="p-fields" style="display:flex; flex-wrap:wrap; gap:10px; padding:8px 9px; border:1px solid var(--border); border-radius:8px; background:#FAFAFA; margin-top:4px;"></div>
+      </div>
+      <button class="btn" id="addProjectBtn">➕ הוסף פרויקט</button>
+    </div>
+    <div class="card"><h2>רשימת פרויקטים</h2><div id="projectsTableWrap"></div></div>
+  </div>
+
+  <div id="people-tab" style="display:none;">
+    <button class="btn secondary" onclick="exportTabToExcel('people-tab','עובדים_וציוד')" style="margin-bottom:1rem;">📥 ייצוא טאב זה לאקסל</button>
+    <div class="grid2">
+      <div class="card">
+        <h2>עובד חדש</h2>
+        <div class="form-grid cols2">
+          <div class="field"><label>שם</label><input type="text" id="pe-name"></div>
+          <div class="field wide"><label>תפקידים (אפשר כמה)</label>
+            <div id="pe-roles" style="display:flex; flex-wrap:wrap; gap:10px; padding:8px 9px; border:1px solid var(--border); border-radius:8px; background:#FAFAFA;">
+              <label style="display:flex; align-items:center; gap:4px; font-size:12px; cursor:pointer;"><input type="checkbox" value="מנופאי"> מנופאי</label>
+              <label style="display:flex; align-items:center; gap:4px; font-size:12px; cursor:pointer;"><input type="checkbox" value="ראש צוות"> ראש צוות</label>
+              <label style="display:flex; align-items:center; gap:4px; font-size:12px; cursor:pointer;"><input type="checkbox" value="עובד צוות"> עובד צוות</label>
+              <label style="display:flex; align-items:center; gap:4px; font-size:12px; cursor:pointer;"><input type="checkbox" value="מפעיל בובקט"> מפעיל בובקט</label>
+              <label style="display:flex; align-items:center; gap:4px; font-size:12px; cursor:pointer;"><input type="checkbox" value="מהנדס"> מהנדס</label>
+            </div>
+          </div>
+          <div class="field"><label>ת״ז</label><input type="text" id="pe-id"></div>
+          <div class="field"><label>טלפון</label><input type="text" id="pe-phone" placeholder="050-1234567"></div>
+        </div>
+        <button class="btn" id="addPersonBtn">➕ הוסף עובד</button>
+        <h3 style="margin-top:1.1rem;">רשימת עובדים</h3>
+        <div id="peopleTableWrap"></div>
+      </div>
+      <div class="card">
+        <h2>כלי חדש</h2>
+        <div class="form-grid cols2">
+          <div class="field"><label>קטגוריה</label><select id="eq-category"><option value="מנוף">מנוף</option><option value="רכב פרטי">רכב פרטי</option></select></div>
+          <div class="field"><label>דגם / שם</label><input type="text" id="eq-name"></div>
+          <div class="field"><label>מספר רישוי</label><input type="text" id="eq-plate"></div>
+          <div class="field"><label>שנת ייצור</label><input type="number" id="eq-year"></div>
+          <div class="field"><label>כושר הרמה</label><input type="text" id="eq-capacity" placeholder="לדוגמה: 75 טון"></div>
+          <div class="field"><label>תוקף רישיון</label><input type="date" id="eq-license"></div>
+          <div class="field"><label>הערות / נהג משובץ</label><input type="text" id="eq-notes"></div>
+        </div>
+        <button class="btn" id="addEquipmentBtn">➕ הוסף כלי</button>
+        <h3 style="margin-top:1.1rem;">רשימת ציוד (<span id="eqCount">0</span>)</h3>
+        <div id="equipmentTableWrap"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>קבלן משנה חדש</h2>
+      <div class="form-grid cols2">
+        <div class="field"><label>שם החברה / קבלן</label><input type="text" id="sub-name"></div>
+        <div class="field"><label>סוג עבודה / תפקיד</label><input type="text" id="sub-role" placeholder="לדוגמה: הובלות, הרכבה"></div>
+        <div class="field"><label>טלפון איש קשר</label><input type="text" id="sub-phone" placeholder="050-1234567"></div>
+      </div>
+      <button class="btn" id="addSubcontractorBtn">➕ הוסף קבלן משנה</button>
+      <h3 style="margin-top:1.1rem;">רשימת קבלני משנה (<span id="subCount">0</span>)</h3>
+      <div id="subcontractorsTableWrap"></div>
+    </div>
+  </div>
+
+  <div id="attendance-tab" style="display:none;">
+    <button class="btn secondary" onclick="exportTabToExcel('attendance-tab','נוכחות')" style="margin-bottom:1rem;">📥 ייצוא טאב זה לאקסל</button>
+    <div class="day-nav">
+      <button class="btn secondary" id="prevDay">◀ יום קודם</button>
+      <strong id="attDateLabel" style="font-size:14px;"></strong>
+      <button class="btn secondary" id="nextDay">יום הבא ▶</button>
+      <button class="btn secondary" id="todayBtn">היום</button>
+    </div>
+    <div class="card">
+      <h2>סטטוס עובדים ליום זה</h2>
+      <div id="attendanceTableWrap"></div>
+      <p style="font-size:11px; color:var(--muted); margin-top:.7rem;">
+        לחץ על תג הסטטוס כדי לשנות: עבד → חופש → מחלה → ממתין לשיבוץ → פנוי...
+        <br>"עבד" מחושב אוטומטית אם העובד משובץ ליומן (מנופאי/ראש צוות/צוות) באותו תאריך; שינוי ידני דורס את החישוב.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>סטטוס ציוד ליום זה</h2>
+      <div id="equipmentStatusTableWrap"></div>
+      <p style="font-size:11px; color:var(--muted); margin-top:.7rem;">
+        לחץ על תג הסטטוס כדי לשנות: עבד → ממתין לסידור → תקול → עבד...
+        <br>"עבד" מחושב אוטומטית אם הכלי משובץ ליומן (מנוף/כלי עזר) באותו תאריך; שינוי ידני דורס את החישוב. מוצגים רק כלי עבודה (לא רכבים פרטיים).
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>תכנון היעדרויות עתידי (חופש / מחלה מראש)</h2>
+      <div class="form-grid cols4">
+        <div class="field"><label>שם</label><select id="ap-name"></select></div>
+        <div class="field"><label>סוג</label><select id="ap-type"><option value="חופש">חופש</option><option value="מחלה">מחלה</option></select></div>
+        <div class="field"><label>מתאריך</label><input type="date" id="ap-from"></div>
+        <div class="field"><label>עד תאריך</label><input type="date" id="ap-to"></div>
+      </div>
+      <button class="btn" id="addAbsencePlanBtn">➕ הוסף תכנון</button>
+      <div id="absencePlanWrap" style="margin-top:1rem;"></div>
+    </div>
+
+    <div class="card">
+      <h2>היסטוריית היעדרות לפי עובד</h2>
+      <div class="field" style="max-width:280px;">
+        <label>בחר עובד</label>
+        <select id="absLookupPerson"></select>
+      </div>
+      <div class="day-nav" style="margin:.8rem 0;">
+        <button class="btn secondary" id="absLookupPrevMonth">◀ חודש קודם</button>
+        <strong id="absLookupMonthLabel" style="font-size:14px;"></strong>
+        <button class="btn secondary" id="absLookupNextMonth">חודש הבא ▶</button>
+        <button class="btn secondary" id="absLookupThisMonth">החודש הנוכחי</button>
+        <button class="btn secondary" id="absLookupAllTime">כל הזמן</button>
+      </div>
+      <div id="absLookupWrap"></div>
+    </div>
+
+    <div class="card">
+      <h2>היסטוריית סטטוס לפי כלי</h2>
+      <div class="field" style="max-width:280px;">
+        <label>בחר כלי</label>
+        <select id="eqLookupItem"></select>
+      </div>
+      <div class="day-nav" style="margin:.8rem 0;">
+        <button class="btn secondary" id="eqLookupPrevMonth">◀ חודש קודם</button>
+        <strong id="eqLookupMonthLabel" style="font-size:14px;"></strong>
+        <button class="btn secondary" id="eqLookupNextMonth">חודש הבא ▶</button>
+        <button class="btn secondary" id="eqLookupThisMonth">החודש הנוכחי</button>
+        <button class="btn secondary" id="eqLookupAllTime">כל הזמן</button>
+      </div>
+      <div id="eqLookupWrap"></div>
+    </div>
+
+    <div class="card">
+      <h2>תכנון תקלות / השבתת ציוד לתקופה</h2>
+      <div class="form-grid cols4">
+        <div class="field"><label>כלי</label><select id="ep-name"></select></div>
+        <div class="field"><label>סוג</label><select id="ep-type"><option value="תקול">תקול</option><option value="ממתין לסידור">ממתין לסידור</option></select></div>
+        <div class="field"><label>מתאריך</label><input type="date" id="ep-from"></div>
+        <div class="field"><label>עד תאריך</label><input type="date" id="ep-to"></div>
+      </div>
+      <button class="btn" id="addEquipDowntimeBtn">➕ הוסף תכנון</button>
+      <div id="equipDowntimeWrap" style="margin-top:1rem;"></div>
+    </div>
+
+    <div class="card">
+      <h2>סיכום היעדרויות — כמות לכל עובד (חופש / מחלה / ממתין לשיבוץ)</h2>
+      <div class="day-nav" style="margin-bottom:.8rem;">
+        <button class="btn secondary" id="absSummaryPrevMonth">◀ חודש קודם</button>
+        <strong id="absSummaryMonthLabel" style="font-size:14px;"></strong>
+        <button class="btn secondary" id="absSummaryNextMonth">חודש הבא ▶</button>
+        <button class="btn secondary" id="absSummaryThisMonth">החודש הנוכחי</button>
+      </div>
+      <div id="absenceSummaryWrap"></div>
+    </div>
+
+    <div class="card">
+      <h2>סיכום חודשי — ימי עבודה והיעדרות</h2>
+      <div id="attendanceMonthlySummaryWrap"></div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCCtzM4Q0ta8iKS8NZqNZcc1MTZQJSluQQ",
+  authDomain: "tesker-dashboard.firebaseapp.com",
+  projectId: "tesker-dashboard",
+  storageBucket: "tesker-dashboard.firebasestorage.app",
+  messagingSenderId: "276216596947",
+  appId: "1:276216596947:web:5a7684c8080355b3034726"
+};
+let fbDb = null;
+let fbAvailable = false;
+try {
+  const fbApp = firebase.initializeApp(firebaseConfig);
+  fbDb = firebase.firestore();
+  fbAvailable = true;
+} catch (e) {
+  console.error("Firebase init failed:", e);
+  fbAvailable = false;
+}
+const FB_COLLECTION = "tasker_data";
+</script>
+<script>
+// Returns today's date as YYYY-MM-DD using LOCAL time (not UTC, which toISOString() uses
+// and which causes the date to appear as "yesterday" for hours after local midnight in timezones ahead of UTC).
+function todayLocalStr(d) {
+  const dt = d || new Date();
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const day = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+const APP_PASSWORD = "tesker";
+const ADMIN_PASSWORD = "110893";
+let isEditMode = false;
+
+function updateEditModeUI() {
+  const statusEl = document.getElementById('editModeStatus');
+  const btnEl = document.getElementById('adminLoginBtn');
+  if (!statusEl || !btnEl) return;
+  if (isEditMode) {
+    statusEl.textContent = "🔓 מצב עריכה (מנהל)";
+    statusEl.style.color = "#15803D";
+    document.getElementById('editModeBar').style.background = "#DCFCE7";
+    document.getElementById('editModeBar').style.borderColor = "#86EFAC";
+    btnEl.textContent = "🔒 יציאה ממצב עריכה";
+  } else {
+    statusEl.textContent = "🔒 מצב צפייה בלבד";
+    statusEl.style.color = "#B45309";
+    document.getElementById('editModeBar').style.background = "#FEF3C7";
+    document.getElementById('editModeBar').style.borderColor = "#FED7AA";
+    btnEl.textContent = "🔑 כניסת מנהל (לעריכה)";
+  }
+}
+
+function requireEdit() {
+  if (!isEditMode) {
+    alert("צפייה בלבד — רק המנהל יכול לערוך. לחץ על \"כניסת מנהל\" למעלה כדי להיכנס למצב עריכה.");
+    return false;
+  }
+  return true;
+}
+
+document.getElementById('adminLoginBtn').addEventListener('click', () => {
+  if (isEditMode) {
+    isEditMode = false;
+    sessionStorage.removeItem('tasker_admin');
+    updateEditModeUI();
+    renderAll();
+    return;
+  }
+  const input = prompt("הזן סיסמת מנהל לעריכה:");
+  if (input === ADMIN_PASSWORD) {
+    isEditMode = true;
+    sessionStorage.setItem('tasker_admin', '1');
+    updateEditModeUI();
+    renderAll();
+  } else if (input !== null) {
+    alert("סיסמה שגויה");
+  }
+});
+if (sessionStorage.getItem('tasker_admin') === '1') { isEditMode = true; }
+
+
+function tryUnlock() {
+  const input = document.getElementById('passwordInput');
+  const error = document.getElementById('passwordError');
+  if (input.value === APP_PASSWORD) {
+    sessionStorage.setItem('tasker_unlocked', '1');
+    document.getElementById('passwordGate').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'block';
+    loadAll();
+  } else {
+    error.style.display = 'block';
+    input.value = '';
+    input.focus();
+  }
+}
+
+document.getElementById('passwordSubmit').addEventListener('click', tryUnlock);
+document.getElementById('passwordInput').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') tryUnlock(); });
+
+if (sessionStorage.getItem('tasker_unlocked') === '1') {
+  document.getElementById('passwordGate').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+  loadAll();
+} else {
+  document.getElementById('passwordInput').focus();
+}
+
+// periodically check for date rollover (e.g. page left open past midnight) and self-correct
+setInterval(() => {
+  const realToday = todayLocalStr();
+  if (realToday !== lastKnownRealToday) {
+    renderAll();
+  }
+}, 60000);
+const SEED_DATA = {"projects": [{"id": 1000, "name": "ויזה משרד הבטחון (משרד הבטחון)", "location": "", "client": "משרד הבטחון", "status": "פעיל"}, {"id": 1001, "name": "מכשול לבנון (אקרשטיין)", "location": "אביבים-ק.ד 218 מערב", "client": "אקרשטיין", "status": "פעיל"}, {"id": 1002, "name": "מכשול לבנון (סולל בונה)", "location": "", "client": "סולל בונה", "status": "פעיל"}, {"id": 1003, "name": "השכרת מנוף חודשית - צומת שוקת (סולל בונה)", "location": "צומת שוקת", "client": "סולל בונה", "status": "פעיל"}, {"id": 1004, "name": "השכרת מנוף חודשית - חיפה (סולל בונה)", "location": "חיפה", "client": "סולל בונה", "status": "פעיל"}, {"id": 1005, "name": "פרויקט הרכבת טרומי (אקרשטיין)", "location": "עובדה", "client": "אקרשטיין", "status": "פעיל"}, {"id": 1006, "name": "פרויקט פריקת ממדים/T (אקרשטיין)", "location": "", "client": "אקרשטיין", "status": "פעיל"}, {"id": 1007, "name": "הרכבת ממדים (קיבוצנקים צפון)", "location": "שלומי", "client": "קיבוצנקים צפון", "status": "פעיל"}], "people": [{"id": 2000, "name": "מאור מראו אלמייהו", "idNumber": "319207353", "phone": "052-3757437", "roles": ["מנופאי"]}, {"id": 2001, "name": "כמיל סאלח", "idNumber": "034328518", "phone": "050-9901459", "roles": ["מנופאי"]}, {"id": 2002, "name": "מנסור הייב", "idNumber": "024727810", "phone": "052-8398276", "roles": ["מנופאי"]}, {"id": 2003, "name": "אלכס סולמון", "idNumber": "313939472", "phone": "052-6151954", "roles": ["מנופאי"]}, {"id": 2004, "name": "איגור שאמץ", "idNumber": "310755046", "phone": "052-2939939", "roles": ["מנופאי"]}, {"id": 2005, "name": "סאלח סוואעד", "idNumber": "021915301", "phone": "053-7265596", "roles": ["מנופאי"]}, {"id": 2006, "name": "גבי אוולוב", "idNumber": "", "phone": "", "roles": ["מנופאי"]}, {"id": 2007, "name": "אלכס גינדרמן", "idNumber": "346684459", "phone": "052-2973805", "roles": ["מנופאי"]}, {"id": 2008, "name": "קוסטנטין בגנוב", "idNumber": "347751729", "phone": "053-3573364", "roles": ["ראש צוות"]}, {"id": 2009, "name": "אנטון ניקריטין", "idNumber": "345268718", "phone": "054-7095880", "roles": ["ראש צוות"]}, {"id": 2010, "name": "שי רוזנבלט", "idNumber": "039039342", "phone": "054-8923293", "roles": ["עובד צוות"]}, {"id": 2011, "name": "אלכס דיקוסר", "idNumber": "323531608", "phone": "054-5227541", "roles": ["עובד צוות"]}, {"id": 2012, "name": "שרון מלול", "idNumber": "033060120", "phone": "050-9438111", "roles": ["עובד צוות"]}, {"id": 2013, "name": "ויטלי סידורנקו", "idNumber": "338072085", "phone": "052-8070796", "roles": ["עובד צוות"]}, {"id": 2014, "name": "יורי זבלקה", "idNumber": "933869PU", "phone": "055-9125101", "roles": ["עובד צוות"]}, {"id": 2015, "name": "דוד וולפנזון", "idNumber": "304616162", "phone": "052-8718143", "roles": ["מהנדס"]}], "equipment": [{"id": 3000, "name": "RT-80", "plate": "", "year": "", "capacity": "", "license": "", "notes": "", "category": "מנוף"}, {"id": 3001, "name": "RT-100", "plate": "", "year": "", "capacity": "", "license": "", "notes": "", "category": "מנוף"}, {"id": 3002, "name": "TADNO-35", "plate": "", "year": "", "capacity": "", "license": "", "notes": "", "category": "מנוף"}, {"id": 3003, "name": "TADNO-55", "plate": "", "year": "", "capacity": "", "license": "", "notes": "", "category": "מנוף"}, {"id": 3004, "name": "CT-CRANE45", "plate": "", "year": "", "capacity": "", "license": "", "notes": "", "category": "מנוף"}, {"id": 3005, "name": "XCMG-100", "plate": "", "year": "", "capacity": "", "license": "", "notes": "", "category": "מנוף"}, {"id": 3006, "name": "משאית מנוף-330", "plate": "", "year": "", "capacity": "", "license": "", "notes": "", "category": "מנוף"}, {"id": 3007, "name": "משאית מנוף-160", "plate": "", "year": "", "capacity": "", "license": "", "notes": "", "category": "מנוף"}, {"id": 3008, "name": "בובקט 1", "plate": "", "year": "", "capacity": "", "license": "", "notes": "", "category": "מנוף"}, {"id": 3009, "name": "בובקט 2", "plate": "", "year": "", "capacity": "", "license": "", "notes": "", "category": "מנוף"}, {"name": "דודג RAM", "plate": "745-01-102", "year": 2021, "capacity": "3390", "license": "2026-09-18", "notes": "מנסור הייב", "id": 3010, "category": "רכב פרטי"}, {"name": "דודג RAM", "plate": "80-507-80", "year": 2017, "capacity": "3480", "license": "2026-01-24", "notes": "אלכס סולמון", "id": 3011, "category": "רכב פרטי"}, {"name": "טריטון מיצובישי", "plate": "364-85-302", "year": 2021, "capacity": "1950", "license": "2026-04-03", "notes": "איגור שאמץ", "id": 3012, "category": "רכב פרטי"}, {"name": "טריטון מיצובישי", "plate": "621-91-402", "year": 2021, "capacity": "1950", "license": "2026-08-09", "notes": "סאלח סוואעד", "id": 3013, "category": "רכב פרטי"}, {"name": "רנו גרנד קופה", "plate": "322-76-803", "year": 2023, "capacity": "", "license": "2026-02-01", "notes": "גבי אוולוב", "id": 3014, "category": "רכב פרטי"}, {"name": "משא פתוח MAN", "plate": "814-74-501", "year": 2019, "capacity": "2180", "license": "2026-08-27", "notes": "מאן מרכיבים", "id": 3015, "category": "רכב פרטי"}, {"name": "ברלינגו", "plate": "250-46-604", "year": 2025, "capacity": "870", "license": "2026-08-12", "notes": "קוסטה בגנוב", "id": 3016, "category": "רכב פרטי"}, {"name": "ברלינגו", "plate": "250-47-704", "year": 2025, "capacity": "870", "license": "2026-08-12", "notes": "אנטון ניקריטין", "id": 3017, "category": "רכב פרטי"}, {"name": "רנו גרנד קופה", "plate": "861-97-501", "year": 2020, "capacity": "", "license": "2026-01-04", "notes": "לירן טסקר", "id": 3018, "category": "רכב פרטי"}, {"name": "ניסן קשקאי", "plate": "211-22-601", "year": 2018, "capacity": "", "license": "2025-06-17", "notes": "חיים זבולון", "id": 3019, "category": "רכב פרטי"}], "journal": [{"id": 4000, "date": "2026-07-13", "project": "ויזה משרד הבטחון (משרד הבטחון)", "operator": "כמיל סאלח", "lead": "", "team": "", "crane": "", "auxTool": "", "subcontractor": "", "notes": "", "elements": 0, "revenue": 4500, "transportExp": 0, "teamExp": 0, "craneExp": 1500}, {"id": 4001, "date": "2026-07-14", "project": "ויזה משרד הבטחון (משרד הבטחון)", "operator": "כמיל סאלח", "lead": "", "team": "", "crane": "משאית מנוף-160", "auxTool": "", "subcontractor": "", "notes": "", "elements": 0, "revenue": 4500, "transportExp": 0, "teamExp": 0, "craneExp": 1500}, {"id": 4002, "date": "2026-07-15", "project": "ויזה משרד הבטחון (משרד הבטחון)", "operator": "כמיל סאלח", "lead": "", "team": "", "crane": "משאית מנוף-160", "auxTool": "", "subcontractor": "", "notes": "", "elements": 0, "revenue": 4500, "transportExp": 0, "teamExp": 0, "craneExp": 1500}, {"id": 4003, "date": "2026-07-16", "project": "ויזה משרד הבטחון (משרד הבטחון)", "operator": "כמיל סאלח", "lead": "", "team": "", "crane": "משאית מנוף-160", "auxTool": "", "subcontractor": "", "notes": "", "elements": 0, "revenue": 4500, "transportExp": 0, "teamExp": 0, "craneExp": 1500}, {"id": 4004, "date": "2026-07-13", "project": "מכשול לבנון (אקרשטיין)", "operator": "מנסור הייב", "lead": "אנטון ניקריטין", "team": "אלכס דיקוסר, שי רוזנבלט", "crane": "RT-100", "auxTool": "בובקט 1", "subcontractor": "", "notes": "", "elements": 24, "revenue": 28800, "transportExp": 14400, "teamExp": 3000, "craneExp": 3000}, {"id": 4005, "date": "2026-07-16", "project": "מכשול לבנון (אקרשטיין)", "operator": "מנסור הייב", "lead": "אנטון ניקריטין", "team": "אלכס דיקוסר, שרון מלול", "crane": "RT-100", "auxTool": "בובקט 1", "subcontractor": "", "notes": "", "elements": 33, "revenue": 39600, "transportExp": 19800, "teamExp": 3000, "craneExp": 3000}, {"id": 4006, "date": "2026-07-13", "project": "מכשול לבנון (סולל בונה)", "operator": "אלכס גינדרמן, סאלח סוואעד", "lead": "", "team": "שרון מלול, סאלח סוואעד, ויטלי סידורנקו", "crane": "RT-80", "auxTool": "בובקט 2", "subcontractor": "", "notes": "", "elements": 28, "revenue": 32480, "transportExp": 19600, "teamExp": 4000, "craneExp": 3000}, {"id": 4007, "date": "2026-07-14", "project": "מכשול לבנון (סולל בונה)", "operator": "מנסור הייב, אלכס גינדרמן", "lead": "אנטון ניקריטין", "team": "אלכס דיקוסר, שי רוזנבלט, שרון מלול, ויטלי סידורנקו", "crane": "RT-80", "auxTool": "בובקט 2", "subcontractor": "", "notes": "", "elements": 29, "revenue": 33640, "transportExp": 20300, "teamExp": 4000, "craneExp": 3000}, {"id": 4008, "date": "2026-07-15", "project": "מכשול לבנון (סולל בונה)", "operator": "מנסור הייב, אלכס גינדרמן", "lead": "אנטון ניקריטין", "team": "אלכס דיקוסר, שי רוזנבלט, שרון מלול", "crane": "RT-80", "auxTool": "בובקט 2", "subcontractor": "", "notes": "", "elements": 32, "revenue": 37120, "transportExp": 22400, "teamExp": 4000, "craneExp": 3000}, {"id": 4009, "date": "2026-07-16", "project": "מכשול לבנון (סולל בונה)", "operator": "איגור שאמץ, אלכס גינדרמן", "lead": "קוסטנטין בגנוב", "team": "יורי זבלקה", "crane": "RT-80", "auxTool": "בובקט 2", "subcontractor": "", "notes": "מאריק-1,טיט-1", "elements": 28, "revenue": 32480, "transportExp": 19600, "teamExp": 4000, "craneExp": 3000}, {"id": 4010, "date": "2026-07-13", "project": "השכרת מנוף חודשית - צומת שוקת (סולל בונה)", "operator": "גבי אוולוב", "lead": "", "team": "", "crane": "XCMG-100", "auxTool": "", "subcontractor": "", "notes": "", "elements": 0, "revenue": 7500, "transportExp": 0, "teamExp": 0, "craneExp": 3000}, {"id": 4011, "date": "2026-07-14", "project": "השכרת מנוף חודשית - צומת שוקת (סולל בונה)", "operator": "גבי אוולוב", "lead": "", "team": "", "crane": "XCMG-100", "auxTool": "", "subcontractor": "", "notes": "", "elements": 0, "revenue": 7500, "transportExp": 0, "teamExp": 0, "craneExp": 3000}, {"id": 4012, "date": "2026-07-15", "project": "השכרת מנוף חודשית - צומת שוקת (סולל בונה)", "operator": "גבי אוולוב", "lead": "", "team": "", "crane": "XCMG-100", "auxTool": "", "subcontractor": "", "notes": "", "elements": 0, "revenue": 7500, "transportExp": 0, "teamExp": 0, "craneExp": 3000}, {"id": 4013, "date": "2026-07-16", "project": "השכרת מנוף חודשית - צומת שוקת (סולל בונה)", "operator": "גבי אוולוב", "lead": "", "team": "", "crane": "XCMG-100", "auxTool": "", "subcontractor": "", "notes": "", "elements": 0, "revenue": 7500, "transportExp": 0, "teamExp": 0, "craneExp": 3000}, {"id": 4014, "date": "2026-07-13", "project": "השכרת מנוף חודשית - חיפה (סולל בונה)", "operator": "אלכס סולמון", "lead": "", "team": "", "crane": "TADNO-35", "auxTool": "", "subcontractor": "", "notes": "", "elements": 0, "revenue": 2500, "transportExp": 0, "teamExp": 0, "craneExp": 1500}, {"id": 4015, "date": "2026-07-14", "project": "השכרת מנוף חודשית - חיפה (סולל בונה)", "operator": "אלכס סולמון", "lead": "", "team": "", "crane": "TADNO-35", "auxTool": "", "subcontractor": "", "notes": "", "elements": 0, "revenue": 2500, "transportExp": 0, "teamExp": 0, "craneExp": 1500}, {"id": 4016, "date": "2026-07-15", "project": "השכרת מנוף חודשית - חיפה (סולל בונה)", "operator": "אלכס סולמון", "lead": "", "team": "", "crane": "TADNO-35", "auxTool": "", "subcontractor": "", "notes": "", "elements": 0, "revenue": 2500, "transportExp": 0, "teamExp": 0, "craneExp": 1500}, {"id": 4017, "date": "2026-07-16", "project": "השכרת מנוף חודשית - חיפה (סולל בונה)", "operator": "אלכס סולמון", "lead": "", "team": "", "crane": "TADNO-35", "auxTool": "", "subcontractor": "", "notes": "", "elements": 0, "revenue": 2500, "transportExp": 0, "teamExp": 0, "craneExp": 1500}, {"id": 4018, "date": "2026-07-14", "project": "פרויקט פריקת ממדים/T (אקרשטיין)", "operator": "מאור מראו אלמייהו", "lead": "קוסטנטין בגנוב", "team": "יורי זבלקה", "crane": "משאית מנוף-330", "auxTool": "", "subcontractor": "", "notes": "", "elements": 19, "revenue": 19000, "transportExp": 0, "teamExp": 2000, "craneExp": 3000}, {"id": 4019, "date": "2026-07-16", "project": "פרויקט פריקת ממדים/T (אקרשטיין)", "operator": "מאור מראו אלמייהו", "lead": "", "team": "שי רוזנבלט", "crane": "משאית מנוף-330", "auxTool": "", "subcontractor": "", "notes": "", "elements": 0, "revenue": 10000, "transportExp": 0, "teamExp": 1000, "craneExp": 3000}], "dailyFinancials": [{"date": "2026-02-01", "revenue": 37300, "expense": 0}, {"date": "2026-02-02", "revenue": 36050, "expense": 0}, {"date": "2026-02-03", "revenue": 28750, "expense": 0}, {"date": "2026-02-04", "revenue": 40000, "expense": 0}, {"date": "2026-02-08", "revenue": 38000, "expense": 0}, {"date": "2026-02-09", "revenue": 30900, "expense": 0}, {"date": "2026-02-10", "revenue": 33670, "expense": 0}, {"date": "2026-02-11", "revenue": 30900, "expense": 0}, {"date": "2026-02-12", "revenue": 48000, "expense": 0}, {"date": "2026-02-15", "revenue": 58540, "expense": 0}, {"date": "2026-02-16", "revenue": 63720, "expense": 0}, {"date": "2026-02-17", "revenue": 55300, "expense": 0}, {"date": "2026-02-18", "revenue": 45700, "expense": 0}, {"date": "2026-02-19", "revenue": 29700, "expense": 0}, {"date": "2026-02-20", "revenue": 28000, "expense": 0}, {"date": "2026-02-22", "revenue": 15000, "expense": 0}, {"date": "2026-02-23", "revenue": 51300, "expense": 0}, {"date": "2026-02-24", "revenue": 109300, "expense": 0}, {"date": "2026-02-25", "revenue": 99500, "expense": 0}, {"date": "2026-02-26", "revenue": 74000, "expense": 0}, {"date": "2026-03-01", "revenue": 67590, "expense": 0}, {"date": "2026-03-02", "revenue": 99810, "expense": 0}, {"date": "2026-03-03", "revenue": 92320, "expense": 0}, {"date": "2026-03-04", "revenue": 124030, "expense": 0}, {"date": "2026-03-05", "revenue": 93390, "expense": 0}, {"date": "2026-03-06", "revenue": 28540, "expense": 0}, {"date": "2026-03-07", "revenue": 5000, "expense": 0}, {"date": "2026-03-08", "revenue": 80550, "expense": 0}, {"date": "2026-03-09", "revenue": 51370, "expense": 0}, {"date": "2026-03-10", "revenue": 72500, "expense": 0}, {"date": "2026-03-11", "revenue": 29300, "expense": 0}, {"date": "2026-03-12", "revenue": 48500, "expense": 0}, {"date": "2026-03-15", "revenue": 21300, "expense": 0}, {"date": "2026-03-16", "revenue": 47500, "expense": 0}, {"date": "2026-03-17", "revenue": 30700, "expense": 0}, {"date": "2026-03-18", "revenue": 33300, "expense": 0}, {"date": "2026-03-19", "revenue": 40400, "expense": 0}, {"date": "2026-03-22", "revenue": 39500, "expense": 0}, {"date": "2026-03-23", "revenue": 22500, "expense": 0}, {"date": "2026-03-24", "revenue": 37900, "expense": 0}, {"date": "2026-03-25", "revenue": 43300, "expense": 0}, {"date": "2026-03-26", "revenue": 73944, "expense": 0}, {"date": "2026-03-29", "revenue": 55300, "expense": 0}, {"date": "2026-03-30", "revenue": 49250, "expense": 0}, {"date": "2026-03-31", "revenue": 75300, "expense": 0}, {"date": "2026-04-01", "revenue": 71000, "expense": 0}, {"date": "2026-04-03", "revenue": 22500, "expense": 0}, {"date": "2026-04-05", "revenue": 35850, "expense": 0}, {"date": "2026-04-06", "revenue": 84548, "expense": 0}, {"date": "2026-04-07", "revenue": 23700, "expense": 0}, {"date": "2026-04-09", "revenue": 20500, "expense": 0}, {"date": "2026-04-12", "revenue": 34500, "expense": 0}, {"date": "2026-04-13", "revenue": 32650, "expense": 0}, {"date": "2026-04-14", "revenue": 32000, "expense": 0}, {"date": "2026-04-15", "revenue": 25500, "expense": 0}, {"date": "2026-04-16", "revenue": 57644, "expense": 0}, {"date": "2026-04-19", "revenue": 32950, "expense": 0}, {"date": "2026-04-20", "revenue": 33500, "expense": 0}, {"date": "2026-04-21", "revenue": 7500, "expense": 0}, {"date": "2026-04-22", "revenue": 7500, "expense": 0}, {"date": "2026-04-23", "revenue": 74700, "expense": 0}, {"date": "2026-04-26", "revenue": 12500, "expense": 0}, {"date": "2026-04-27", "revenue": 82500, "expense": 0}, {"date": "2026-04-28", "revenue": 12500, "expense": 0}, {"date": "2026-04-29", "revenue": 30500, "expense": 0}, {"date": "2026-04-30", "revenue": 40000, "expense": 0}, {"date": "2026-05-01", "revenue": 18000, "expense": 0}, {"date": "2026-05-03", "revenue": 53900, "expense": 0}, {"date": "2026-05-04", "revenue": 28600, "expense": 0}, {"date": "2026-05-05", "revenue": 34500, "expense": 0}, {"date": "2026-05-06", "revenue": 37700, "expense": 0}, {"date": "2026-05-07", "revenue": 39000, "expense": 0}, {"date": "2026-05-10", "revenue": 32700, "expense": 0}, {"date": "2026-05-11", "revenue": 62600, "expense": 0}, {"date": "2026-05-12", "revenue": 73200, "expense": 0}, {"date": "2026-05-13", "revenue": 68500, "expense": 0}, {"date": "2026-05-14", "revenue": 76400, "expense": 0}, {"date": "2026-05-17", "revenue": 52200, "expense": 0}, {"date": "2026-05-18", "revenue": 42500, "expense": 0}, {"date": "2026-05-19", "revenue": 45500, "expense": 0}, {"date": "2026-05-20", "revenue": 49890, "expense": 0}, {"date": "2026-05-21", "revenue": 7500, "expense": 0}, {"date": "2026-05-24", "revenue": 35200, "expense": 0}, {"date": "2026-05-25", "revenue": 52300, "expense": 0}, {"date": "2026-05-26", "revenue": 31900, "expense": 0}, {"date": "2026-05-27", "revenue": 32100, "expense": 0}, {"date": "2026-05-28", "revenue": 14500, "expense": 0}, {"date": "2026-05-31", "revenue": 14500, "expense": 0}, {"date": "2026-06-01", "revenue": 24500, "expense": 0}, {"date": "2026-06-02", "revenue": 28500, "expense": 0}, {"date": "2026-06-03", "revenue": 14500, "expense": 0}, {"date": "2026-06-04", "revenue": 24500, "expense": 0}, {"date": "2026-06-07", "revenue": 20000, "expense": 0}, {"date": "2026-06-08", "revenue": 26500, "expense": 0}, {"date": "2026-06-09", "revenue": 46900, "expense": 0}, {"date": "2026-06-10", "revenue": 45100, "expense": 0}, {"date": "2026-06-11", "revenue": 54480, "expense": 0}, {"date": "2026-06-14", "revenue": 68520, "expense": 0}, {"date": "2026-06-15", "revenue": 60720, "expense": 0}, {"date": "2026-06-16", "revenue": 62560, "expense": 0}, {"date": "2026-06-17", "revenue": 55920, "expense": 0}, {"date": "2026-06-18", "revenue": 60720, "expense": 0}, {"date": "2026-06-21", "revenue": 60720, "expense": 0}, {"date": "2026-06-22", "revenue": 34900, "expense": 0}, {"date": "2026-06-23", "revenue": 46900, "expense": 0}, {"date": "2026-06-24", "revenue": 53100, "expense": 0}, {"date": "2026-06-25", "revenue": 52900, "expense": 0}, {"date": "2026-06-28", "revenue": 31600, "expense": 0}, {"date": "2026-06-29", "revenue": 55565, "expense": 0}, {"date": "2026-06-30", "revenue": 52665, "expense": 0}, {"date": "2026-07-01", "revenue": 335360, "expense": 319800}, {"date": "2026-07-02", "revenue": 76960, "expense": 0}, {"date": "2026-07-05", "revenue": 65080, "expense": 0}, {"date": "2026-07-06", "revenue": 57440, "expense": 0}, {"date": "2026-07-07", "revenue": 48380, "expense": 0}, {"date": "2026-07-08", "revenue": 49000, "expense": 0}, {"date": "2026-07-09", "revenue": 40920, "expense": 0}, {"date": "2026-07-12", "revenue": 55000, "expense": 0}, {"date": "2026-07-13", "revenue": 75780, "expense": 53000}, {"date": "2026-07-14", "revenue": 67140, "expense": 38300}, {"date": "2026-07-15", "revenue": 51620, "expense": 35400}, {"date": "2026-07-16", "revenue": 96580, "expense": 62400}]};
+
+let journal = [];
+let projects = [];
+let people = [];
+let equipment = [];
+let attendanceOverrides = {};
+let dailyFinancials = [];
+let absencePlans = [];
+let subcontractors = [];
+let equipmentStatusOverrides = {};
+let equipmentDowntimePlans = [];
+let attDate = todayLocalStr();
+let projChart, trendChart;
+
+const KEYS = {
+  journal: "tasker_journal_v3",
+  projects: "tasker_projects_v3",
+  people: "tasker_people_v3",
+  equipment: "tasker_equipment_v3",
+  attendance: "tasker_attendance_v3",
+  overhead: "tasker_overhead_v3",
+  dailyFinancials: "tasker_daily_financials_v3",
+  absencePlans: "tasker_absence_plans_v3",
+  subcontractors: "tasker_subcontractors_v3",
+  equipmentStatus: "tasker_equipment_status_v3",
+  equipmentDowntimePlans: "tasker_equipment_downtime_v3",
+};
+let overheadAmount = 150000;
+let statusChart, monthlyEquipCache = {};
+
+const OLD_NAME_HISTORY = 'השכרת מנוף חודשית (סולל בונה)';
+const NAME_SHOKET = 'השכרת מנוף חודשית - צומת שוקת (סולל בונה)';
+const NAME_HAIFA = 'השכרת מנוף חודשית - חיפה (סולל בונה)';
+
+async function repairPersonNames() {
+  const renames = [
+    { old: 'מאור', new: 'מאור מראו אלמייהו' },
+    { old: 'כמיל', new: 'כמיל סאלח' },
+  ];
+  let changed = false;
+  renames.forEach(({old, new: newName}) => {
+    const person = people.find(p => p.name === old);
+    if (!person) return;
+    person.name = newName;
+    journal.forEach(e => {
+      if (e.operator === old) e.operator = newName;
+      if (e.lead === old) e.lead = newName;
+      if (e.bobcatOperator) e.bobcatOperator = e.bobcatOperator.split(',').map(s=>s.trim()===old?newName:s.trim()).join(', ');
+      if (e.team) e.team = e.team.split(',').map(s=>s.trim()===old?newName:s.trim()).join(', ');
+    });
+    absencePlans.forEach(a => { if (a.name === old) a.name = newName; });
+    changed = true;
+  });
+  if (changed) {
+    await Promise.all([
+      save(KEYS.people, people),
+      save(KEYS.journal, journal),
+      save(KEYS.absencePlans, absencePlans),
+    ]);
+  }
+  return changed;
+}
+
+async function repairJuly1Financials() {
+  const entry = dailyFinancials.find(e => e.date === '2026-07-01');
+  if (!entry) return false;
+  let changed = false;
+  if (entry.revenue === 201100 && entry.expense === 362100) {
+    entry.revenue = 245360;
+    entry.expense = 234800;
+    changed = true;
+  }
+  if (entry.revenue === 245360 && entry.expense === 234800) {
+    entry.expense = 269800;
+    changed = true;
+  }
+  if (entry.revenue === 245360 && entry.expense === 269800) {
+    entry.revenue = 335360; // final +90,000 revenue adjustment
+    changed = true;
+  }
+  if (entry.revenue === 335360 && entry.expense === 269800) {
+    entry.expense = 319800; // additional +50,000 expense adjustment
+    changed = true;
+  }
+  if (changed) await save(KEYS.dailyFinancials, dailyFinancials);
+  return changed;
+}
+
+async function repairDuplicateProjectNames() {
+  const dupeProjects = projects.filter(p => p.name === OLD_NAME_HISTORY);
+  if (!dupeProjects.length) return false;
+  let changed = false;
+  projects.forEach(p => {
+    if (p.name === OLD_NAME_HISTORY && p.location === 'צומת שוקת') { p.name = NAME_SHOKET; changed = true; }
+    else if (p.name === OLD_NAME_HISTORY && p.location === 'חיפה') { p.name = NAME_HAIFA; changed = true; }
+  });
+  journal.forEach(e => {
+    if (e.project === OLD_NAME_HISTORY) {
+      if (e.operator === 'גבי אוולוב' || e.crane === 'XCMG-100') { e.project = NAME_SHOKET; changed = true; }
+      else if (e.operator === 'אלכס סולמון' || e.crane === 'TADNO-35') { e.project = NAME_HAIFA; changed = true; }
+    }
+  });
+  if (changed) {
+    await save(KEYS.projects, projects);
+    await save(KEYS.journal, journal);
+  }
+  return changed;
+}
+
+document.getElementById('addDailyRevenueBtn').addEventListener('click', async () => {
+  if (!requireEdit()) return;
+  const date = document.getElementById('dr-date').value;
+  if (!date) { alert("נא לבחור תאריך"); return; }
+  const revenue = Number(document.getElementById('dr-revenue').value) || 0;
+  const expense = Number(document.getElementById('dr-expense').value) || 0;
+  const existing = dailyFinancials.find(e => e.date === date);
+  if (existing) {
+    existing.revenue = revenue;
+    existing.expense = expense;
+  } else {
+    dailyFinancials.push({ date, revenue, expense });
+  }
+  await save(KEYS.dailyFinancials, dailyFinancials);
+  ['dr-date','dr-revenue','dr-expense'].forEach(id => document.getElementById(id).value = '');
+  renderAll();
+});
+
+async function deleteDailyRevenue(date) {
+  if (!requireEdit()) return;
+  if (!confirm(`למחוק את נתוני היום ${date}? הפעולה לא הפיכה.`)) return;
+  dailyFinancials = dailyFinancials.filter(e => e.date !== date);
+  await save(KEYS.dailyFinancials, dailyFinancials);
+  renderAll();
+}
+window.deleteDailyRevenue = deleteDailyRevenue;
+
+function editDailyRevenueField(cellEl, date, field) {
+  if (!requireEdit()) return;
+  if (cellEl.querySelector('input')) return;
+  const entry = dailyFinancials.find(e => e.date === date);
+  const input = document.createElement('input');
+  input.type = 'number';
+  input.value = entry[field] || 0;
+  input.style.fontSize = '12px'; input.style.width = '100%';
+  const commit = async () => {
+    entry[field] = Number(input.value) || 0;
+    await save(KEYS.dailyFinancials, dailyFinancials);
+    renderDailyRevenueTable();
+    renderKPIs();
+  };
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') input.blur(); });
+  cellEl.innerHTML = '';
+  cellEl.appendChild(input);
+  input.focus();
+}
+window.editDailyRevenueField = editDailyRevenueField;
+
+function renderDailyRevenueTable() {
+  const wrap = document.getElementById('dailyRevenueTableWrap');
+  if (!wrap) return;
+  const merged = getMergedFinancials();
+  document.getElementById('drCount').textContent = merged.length;
+  if (!merged.length) { wrap.innerHTML = '<div class="empty">אין נתונים עדיין.</div>'; return; }
+  const journalDates = new Set(journal.map(e => e.date));
+  const sorted = [...merged].sort((a,b) => b.date.localeCompare(a.date));
+  let html = '<table><thead><tr><th>תאריך</th><th>מקור</th><th>הכנסה (₪)</th><th>הוצאה (₪)</th><th>רווח (₪)</th><th></th></tr></thead><tbody>';
+  sorted.forEach(e => {
+    const profit = (e.revenue||0) - (e.expense||0);
+    const fromJournal = journalDates.has(e.date);
+    const sourceTag = fromJournal
+      ? '<span class="status-pill status-active">מהיומן</span>'
+      : '<span class="status-pill status-inactive">ידני</span>';
+    const revCell = fromJournal
+      ? `${fmtCurrency(e.revenue)}`
+      : `<span style="cursor:pointer;" onclick="editDailyRevenueField(this,'${e.date}','revenue')">${fmtCurrency(e.revenue)}</span>`;
+    const expCell = fromJournal
+      ? `${fmtCurrency(e.expense)}`
+      : `<span style="cursor:pointer;" onclick="editDailyRevenueField(this,'${e.date}','expense')">${fmtCurrency(e.expense)}</span>`;
+    html += `<tr><td>${e.date}</td><td>${sourceTag}</td>
+      <td>${revCell}</td>
+      <td>${expCell}</td>
+      <td class="${profit>=0?'profit-pos':'profit-neg'}">${fmtCurrency(profit)}</td>
+      <td>${fromJournal ? '<span style="color:var(--muted); font-size:10.5px;">ערוך ביומן עבודה</span>' : `<button class="btn secondary danger" onclick="deleteDailyRevenue('${e.date}')">מחק</button>`}</td></tr>`;
+  });
+  wrap.innerHTML = html + '</tbody></table>';
+}
+
+function exportTabToExcel(tabId, fileName) {
+  if (typeof XLSX === 'undefined') { alert('שגיאה בטעינת ספריית האקסל, נסה לרענן את הדף.'); return; }
+  const container = document.getElementById(tabId);
+  if (!container) return;
+  const tables = container.querySelectorAll('table');
+  if (!tables.length) { alert('אין טבלאות להצגה כרגע בטאב הזה.'); return; }
+  const wb = XLSX.utils.book_new();
+  tables.forEach((table, i) => {
+    const ws = XLSX.utils.table_to_sheet(table);
+    let sheetName = `טבלה ${i+1}`;
+    // try to find a preceding h2/h3 as a nicer sheet name
+    let prev = table.previousElementSibling;
+    let hops = 0;
+    while (prev && hops < 5) {
+      if (prev.tagName === 'H2' || prev.tagName === 'H3') { sheetName = prev.textContent.trim().slice(0,28); break; }
+      prev = prev.previousElementSibling;
+      hops++;
+    }
+    XLSX.utils.book_append_sheet(wb, ws, sheetName || `טבלה ${i+1}`);
+  });
+  XLSX.writeFile(wb, `${fileName}_${todayLocalStr()}.xlsx`);
+}
+window.exportTabToExcel = exportTabToExcel;
+
+function exportAllData() {
+  const backup = {
+    exportedAt: new Date().toISOString(),
+    journal, projects, people, equipment, attendanceOverrides,
+    overheadAmount, dailyFinancials, absencePlans, subcontractors,
+    equipmentStatusOverrides,
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const dateStr = todayLocalStr();
+  a.href = url;
+  a.download = `טסקר_גיבוי_${dateStr}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+document.getElementById('exportDataBtn').addEventListener('click', exportAllData);
+
+document.getElementById('importDataBtn').addEventListener('click', () => {
+  document.getElementById('importFileInput').click();
+});
+document.getElementById('importFileInput').addEventListener('change', async (ev) => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  if (!requireEdit()) { ev.target.value = ''; return; }
+  if (!confirm('ייבוא קובץ גיבוי יחליף את כל הנתונים הנוכחיים במערכת. להמשיך?')) {
+    ev.target.value = '';
+    return;
+  }
+  try {
+    const text = await file.text();
+    const backup = JSON.parse(text);
+    journal = backup.journal || [];
+    projects = backup.projects || [];
+    people = backup.people || [];
+    equipment = backup.equipment || [];
+    attendanceOverrides = backup.attendanceOverrides || {};
+    overheadAmount = backup.overheadAmount || 150000;
+    dailyFinancials = backup.dailyFinancials || [];
+    absencePlans = backup.absencePlans || [];
+    subcontractors = backup.subcontractors || [];
+    equipmentStatusOverrides = backup.equipmentStatusOverrides || {};
+    await Promise.all([
+      save(KEYS.journal, journal), save(KEYS.projects, projects),
+      save(KEYS.people, people), save(KEYS.equipment, equipment),
+      save(KEYS.attendance, attendanceOverrides), save(KEYS.overhead, overheadAmount),
+      save(KEYS.dailyFinancials, dailyFinancials), save(KEYS.absencePlans, absencePlans),
+      save(KEYS.subcontractors, subcontractors), save(KEYS.equipmentStatus, equipmentStatusOverrides),
+    ]);
+    alert('הייבוא הושלם בהצלחה!');
+    renderAll();
+  } catch (e) {
+    alert('שגיאה בקריאת קובץ הגיבוי — ודא שזה קובץ תקין שיוצא מהמערכת הזו.');
+    console.error(e);
+  }
+  ev.target.value = '';
+});
+
+async function loadAll() {
+  const note = document.getElementById('storageNote');
+  let needsSeed = false;
+  try {
+    const [j, p, pe, eq, at, oh, df, ap, sc, es, edp] = await Promise.all([
+      loadKey(KEYS.journal),
+      loadKey(KEYS.projects),
+      loadKey(KEYS.people),
+      loadKey(KEYS.equipment),
+      loadKey(KEYS.attendance),
+      loadKey(KEYS.overhead),
+      loadKey(KEYS.dailyFinancials),
+      loadKey(KEYS.absencePlans),
+      loadKey(KEYS.subcontractors),
+      loadKey(KEYS.equipmentStatus),
+      loadKey(KEYS.equipmentDowntimePlans),
+    ]);
+    journal = j && j.value ? JSON.parse(j.value) : [];
+    projects = p && p.value ? JSON.parse(p.value) : [];
+    people = pe && pe.value ? JSON.parse(pe.value) : [];
+    equipment = eq && eq.value ? JSON.parse(eq.value) : [];
+    attendanceOverrides = at && at.value ? JSON.parse(at.value) : {};
+    overheadAmount = oh && oh.value ? Number(oh.value) : 150000;
+    dailyFinancials = df && df.value ? JSON.parse(df.value) : [];
+    absencePlans = ap && ap.value ? JSON.parse(ap.value) : [];
+    subcontractors = sc && sc.value ? JSON.parse(sc.value) : [];
+    equipmentStatusOverrides = es && es.value ? JSON.parse(es.value) : {};
+    equipmentDowntimePlans = edp && edp.value ? JSON.parse(edp.value) : [];
+    needsSeed = projects.length === 0 && people.length === 0 && journal.length === 0;
+    if (!needsSeed) {
+      const migrated = await repairDuplicateProjectNames();
+      const financialsFixed = await repairJuly1Financials();
+      const namesFixed = await repairPersonNames();
+      if (migrated) note.textContent = "🔧 תוקן אוטומטית: פרויקט כפול (השכרת מנוף חודשית) שהיה שמור אצלך מגרסה ישנה פוצל נכון לשני פרויקטים נפרדים.";
+      else if (financialsFixed) note.textContent = "🔧 תוקן אוטומטית: נתוני יולי עודכנו כך שסך ההכנסות (929,260 ₪) וההוצאות (423,900 ₪) תואמים את הנתונים האמיתיים שלך.";
+      else if (namesFixed) note.textContent = "🔧 תוקן אוטומטית: השמות \"מאור\" ו\"כמיל\" עודכנו לשמות המלאים בכל המערכת (עובדים, יומן, תכנון היעדרויות).";
+    }
+  } catch (e) {
+    needsSeed = true;
+  }
+
+  if (needsSeed) {
+    journal = SEED_DATA.journal;
+    projects = SEED_DATA.projects;
+    people = SEED_DATA.people;
+    equipment = SEED_DATA.equipment;
+    dailyFinancials = SEED_DATA.dailyFinancials || [];
+    attendanceOverrides = {};
+    await Promise.all([
+      save(KEYS.journal, journal), save(KEYS.projects, projects),
+      save(KEYS.people, people), save(KEYS.equipment, equipment),
+      save(KEYS.dailyFinancials, dailyFinancials),
+    ]);
+    note.textContent = "✅ יובאו אוטומטית " + journal.length + " רשומות יומן מפורטות, " + dailyFinancials.length + " ימי נתונים כספיים (כל השנה), " + projects.length + " פרויקטים, " + people.length + " עובדים ו-" + equipment.length + " כלים מהאקסל שלך.";
+  } else {
+    if (usingFirebase) {
+      note.innerHTML = "🔥 <b>מחובר ל-Firebase</b> — הנתונים משותפים בזמן אמת לכל מי שפותח את הקישור הזה, מכל מכשיר ודפדפן.";
+    } else if (usingFallbackStorage) {
+      note.innerHTML = "💾 הנתונים נשמרים <b>בדפדפן הזה בלבד</b> (localStorage) — כי הקובץ נפתח מחוץ לצ'אט. השמירה תעבוד, אבל רק במחשב ובדפדפן הזה; אם תפתח מדפדפן/מחשב אחר לא תראה את הנתונים.";
+    } else {
+      note.textContent = "💾 הנתונים נשמרים אוטומטית ומשותפים לכל מי שפותח את המערכת הזו.";
+    }
+  }
+  renderAll();
+}
+
+let usingFallbackStorage = false;
+let usingFirebase = false;
+
+function hasRealStorage() {
+  return typeof window.storage !== 'undefined' && window.storage && typeof window.storage.set === 'function';
+}
+
+async function save(key, data) {
+  if (fbAvailable) {
+    try {
+      await fbDb.collection(FB_COLLECTION).doc(key).set({ value: JSON.stringify(data) });
+      usingFirebase = true;
+      return;
+    } catch (e) { console.error('Firebase save failed, falling back:', e); }
+  }
+  if (hasRealStorage()) {
+    try {
+      const result = await window.storage.set(key, JSON.stringify(data), true);
+      if (result) return;
+    } catch (e) { console.error('window.storage failed, falling back to localStorage:', e); }
+  }
+  // fallback: works when the file is opened directly in a regular browser (outside the chat)
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+    usingFallbackStorage = true;
+  } catch (e) {
+    console.error('localStorage also failed:', e);
+  }
+}
+
+async function loadKey(key) {
+  if (fbAvailable) {
+    try {
+      const doc = await fbDb.collection(FB_COLLECTION).doc(key).get();
+      if (doc.exists) { usingFirebase = true; return { value: doc.data().value }; }
+      usingFirebase = true; // Firebase reachable, just no data yet for this key
+    } catch (e) { console.error('Firebase load failed, falling back:', e); }
+  }
+  if (hasRealStorage()) {
+    try {
+      const result = await window.storage.get(key, true);
+      if (result) return result;
+    } catch (e) { /* fall through to localStorage */ }
+  }
+  const raw = localStorage.getItem(key);
+  if (raw !== null) { usingFallbackStorage = true; return { value: raw }; }
+  return null;
+}
+
+
+function fmtCurrency(n) { return '₪' + (n||0).toLocaleString('he-IL'); }
+function uid() { return Date.now() + Math.floor(Math.random()*1000); }
+
+function fillSelect(select, items, placeholder) {
+  select.innerHTML = `<option value="">${placeholder}</option>` + items.map(i => `<option value="${i}">${i}</option>`).join('');
+}
+function fillMultiSelect(select, items) {
+  select.innerHTML = items.map(i => `<option value="${i}">${i}</option>`).join('');
+}
+
+function refreshDropdowns() {
+  fillSelect(document.getElementById('f-project'), projects.map(p=>p.name), "בחר פרויקט");
+  fillSelect(document.getElementById('f-operator'), people.filter(p=>p.roles.includes('מנופאי')).map(p=>p.name), "בחר מנופאי");
+  fillSelect(document.getElementById('f-lead'), people.filter(p=>p.roles.includes('ראש צוות')).map(p=>p.name), "בחר ראש צוות");
+  fillMultiSelect(document.getElementById('f-team'), people.filter(p=>p.roles.includes('עובד צוות')).map(p=>p.name));
+  fillSelect(document.getElementById('f-crane'), equipment.filter(e=>(e.category||'מנוף')==='מנוף').map(e=>e.name), "בחר מנוף");
+  fillSelect(document.getElementById('f-aux'), equipment.filter(e=>(e.category||'מנוף')==='מנוף').map(e=>e.name), "בחר כלי עזר");
+  fillMultiSelect(document.getElementById('f-bobcat'), people.filter(p=>p.roles.includes('מפעיל בובקט')).map(p=>p.name));
+  fillMultiSelect(document.getElementById('f-sub'), subcontractors.map(s=>s.name));
+}
+
+function sundayOf(date) { const d = new Date(date); d.setDate(d.getDate() - d.getDay()); return d; }
+let gridStartDate = sundayOf(new Date());
+const GRID_DAYS = 7;
+
+function switchJournalView(view) {
+  document.getElementById('journal-grid-view').style.display = view==='grid' ? 'block' : 'none';
+  document.getElementById('journal-list-view').style.display = view==='list' ? 'block' : 'none';
+  document.getElementById('viewGridBtn').classList.toggle('active', view==='grid');
+  document.getElementById('viewListBtn').classList.toggle('active', view==='list');
+  if (view === 'grid') renderJournalGrid();
+}
+window.switchJournalView = switchJournalView;
+
+const GRID_FIELDS = [
+  { key: 'operator', label: 'מנופאי', type: 'select-people', role: 'מנופאי' },
+  { key: 'lead', label: 'ראש צוות', type: 'select-people', role: 'ראש צוות' },
+  { key: 'team', label: 'צוות', type: 'multiselect-people', role: 'עובד צוות' },
+  { key: 'crane', label: 'מנוף', type: 'select-equipment' },
+  { key: 'auxTool', label: 'כלי עזר', type: 'select-equipment' },
+  { key: 'bobcatOperator', label: 'מפעילי בובקט', type: 'multiselect-people', role: 'מפעיל בובקט' },
+  { key: 'subcontractor', label: 'קבלני משנה', type: 'multiselect-subcontractor' },
+  { key: 'subWorkers', label: 'עובדי קבלן (כמות)', type: 'number' },
+  { key: 'subStart', label: 'קבלן - משעה', type: 'time' },
+  { key: 'subEnd', label: 'קבלן - עד שעה', type: 'time' },
+  { key: 'workStart', label: 'משעה', type: 'time' },
+  { key: 'workEnd', label: 'עד שעה', type: 'time' },
+  { key: 'elements', label: 'אלמנטים', type: 'number' },
+  { key: 'revenue', label: 'הכנסה (₪)', type: 'number' },
+  { key: 'transportExp', label: 'הוצ׳ הובלות (₪)', type: 'number' },
+  { key: 'teamExp', label: 'הוצ׳ צוות (₪)', type: 'number' },
+  { key: 'craneExp', label: 'הוצ׳ מנוף (₪)', type: 'number' },
+];
+
+function findOrCreateEntry(projectName, dateStr) {
+  let entry = journal.find(e => e.project === projectName && e.date === dateStr);
+  if (!entry) {
+    entry = { id: uid(), date: dateStr, project: projectName, workStart:'', workEnd:'', operator:'', lead:'', team:'', crane:'', auxTool:'', bobcatOperator:'', subcontractor:'', subWorkers:0, subStart:'', subEnd:'', notes:'', elements:0, revenue:0, transportExp:0, teamExp:0, craneExp:0 };
+    journal.push(entry);
+  }
+  return entry;
+}
+
+async function updateGridCell(projectName, dateStr, fieldKey, value) {
+  const entry = findOrCreateEntry(projectName, dateStr);
+  if (['elements','revenue','transportExp','teamExp','craneExp','subWorkers'].includes(fieldKey)) {
+    entry[fieldKey] = Number(value) || 0;
+  } else {
+    entry[fieldKey] = value;
+  }
+  // remove entry if fully empty (avoid clutter)
+  const isEmpty = !entry.workStart && !entry.workEnd && !entry.operator && !entry.lead && !entry.team && !entry.crane && !entry.auxTool && !entry.bobcatOperator && !entry.subcontractor &&
+    !entry.subWorkers && !entry.subStart && !entry.subEnd &&
+    !entry.elements && !entry.revenue && !entry.transportExp && !entry.teamExp && !entry.craneExp;
+  if (isEmpty) journal = journal.filter(e => e.id !== entry.id);
+  await save(KEYS.journal, journal);
+  renderJournalGrid();
+  renderKPIs();
+  renderJournalTable();
+  renderDailyRevenueTable();
+}
+window.updateGridCell = updateGridCell;
+
+function checkEquipmentAvailability(eqName, dateStr, excludeProject) {
+  const eq = equipment.find(e => e.name === eqName);
+  if (eq) {
+    const overrideKey = `eq_${eq.id}_${dateStr}`;
+    const status = equipmentStatusOverrides[overrideKey];
+    if (status === 'תקול') return { available: false, reason: 'תקול' };
+  }
+  const planned = getPlannedEquipmentDowntime(eqName, dateStr);
+  if (planned === 'תקול') return { available: false, reason: 'תקול' };
+  const conflictEntry = journal.find(e => e.date === dateStr && e.project !== excludeProject && (e.crane === eqName || e.auxTool === eqName));
+  if (conflictEntry) return { available: false, reason: `משובץ ב${conflictEntry.project}` };
+  return { available: true, reason: '' };
+}
+
+function checkPersonAvailability(personName, dateStr, excludeProject) {
+  // 1) check planned absence (future absence planning list)
+  const planned = absencePlans.find(a => a.name === personName && dateStr >= a.from && dateStr <= a.to);
+  if (planned) return { available: false, reason: planned.type === 'מחלה' ? 'במחלה' : 'בחופש' };
+  // 2) check manual daily override in attendance grid
+  const person = people.find(p => p.name === personName);
+  if (person) {
+    const overrideKey = `${person.id}_${dateStr}`;
+    const status = attendanceOverrides[overrideKey];
+    if (status === 'חופש' || status === 'מחלה') return { available: false, reason: status === 'מחלה' ? 'במחלה' : 'בחופש' };
+  }
+  // 3) check if already assigned to a DIFFERENT project on this date
+  const conflictEntry = journal.find(e => e.date === dateStr && e.project !== excludeProject && (
+    e.operator === personName || e.lead === personName ||
+    (e.bobcatOperator && e.bobcatOperator.split(',').map(s=>s.trim()).includes(personName)) ||
+    (e.team && e.team.split(',').map(s=>s.trim()).includes(personName))
+  ));
+  if (conflictEntry) return { available: false, reason: `משובץ ב${conflictEntry.project}` };
+  return { available: true, reason: '' };
+}
+
+function openCellEditor(cellEl, projectName, dateStr, fieldKey) {
+  if (!requireEdit()) return;
+  const field = GRID_FIELDS.find(f => f.key === fieldKey);
+  if (cellEl.querySelector('input,select,.checklist')) return; // already editing
+  const entry = journal.find(e => e.project === projectName && e.date === dateStr);
+  const currentVal = entry ? (entry[field.key] || '') : '';
+
+  if (field.type === 'multiselect-people' || field.type === 'multiselect-subcontractor') {
+    const selectedNames = new Set(currentVal ? currentVal.split(',').map(s=>s.trim()).filter(Boolean) : []);
+    const box = document.createElement('div');
+    box.className = 'checklist';
+    box.style.cssText = 'position:absolute; z-index:50; background:#fff; border:1px solid var(--border); border-radius:8px; padding:6px; box-shadow:0 4px 12px rgba(0,0,0,.15); min-width:150px; text-align:right;';
+    const options = field.type === 'multiselect-subcontractor' ? subcontractors : people.filter(p=>p.roles.includes(field.role));
+    box.innerHTML = options.map(p => {
+      const isSelected = selectedNames.has(p.name);
+      const avail = field.type === 'multiselect-subcontractor' ? { available: true } : checkPersonAvailability(p.name, dateStr, projectName);
+      const blocked = !avail.available && !isSelected; // allow keeping an already-assigned person even if now conflicting
+      const labelText = blocked ? `${p.name} (${avail.reason})` : p.name;
+      return `<label style="display:flex; align-items:center; gap:6px; padding:4px 6px; font-size:11.5px; cursor:${blocked?'not-allowed':'pointer'}; border-radius:5px; ${blocked?'color:#9CA3AF;':''}" ${blocked?'':`onmouseover="this.style.background='#F3F4F6'" onmouseout="this.style.background=''"`}>
+        <input type="checkbox" value="${p.name}" ${isSelected?'checked':''} ${blocked?'disabled':''} style="cursor:${blocked?'not-allowed':'pointer'};"> ${labelText}
+      </label>`;
+    }).join('') + `<button type="button" class="btn secondary" style="width:100%; margin-top:6px; font-size:10.5px;">✓ סגור</button>`;
+    cellEl.style.position = 'relative';
+    cellEl.appendChild(box);
+    const commitAndClose = async () => {
+      const checked = Array.from(box.querySelectorAll('input[type=checkbox]:checked')).map(cb=>cb.value);
+      await updateGridCell(projectName, dateStr, field.key, checked.join(', '));
+    };
+    box.querySelector('button').addEventListener('click', commitAndClose);
+    box.querySelectorAll('input[type=checkbox]').forEach(cb => cb.addEventListener('change', () => {
+      const checked = Array.from(box.querySelectorAll('input[type=checkbox]:checked')).map(cb=>cb.value);
+      cellEl.setAttribute('data-pending', checked.join(', '));
+    }));
+    // close on outside click
+    setTimeout(() => {
+      document.addEventListener('click', function outside(ev) {
+        if (!box.contains(ev.target) && ev.target !== cellEl) {
+          document.removeEventListener('click', outside);
+          commitAndClose();
+        }
+      });
+    }, 0);
+    return;
+  }
+
+  let input;
+  if (field.type === 'select-people') {
+    input = document.createElement('select');
+    const opts = people.filter(p=>p.roles.includes(field.role)).map(p => {
+      const isSelected = p.name === currentVal;
+      const avail = checkPersonAvailability(p.name, dateStr, projectName);
+      const blocked = !avail.available && !isSelected;
+      const labelText = blocked ? `${p.name} (${avail.reason})` : p.name;
+      return `<option value="${p.name}" ${isSelected?'selected':''} ${blocked?'disabled':''}>${labelText}</option>`;
+    }).join('');
+    input.innerHTML = '<option value=""></option>' + opts;
+  } else if (field.type === 'select-equipment') {
+    input = document.createElement('select');
+    const eqOpts = equipment.filter(e=>(e.category||'מנוף')==='מנוף').map(e => {
+      const isSelected = e.name === currentVal;
+      const avail = checkEquipmentAvailability(e.name, dateStr, projectName);
+      const blocked = !avail.available && !isSelected;
+      const labelText = blocked ? `${e.name} (${avail.reason})` : e.name;
+      return `<option value="${e.name}" ${isSelected?'selected':''} ${blocked?'disabled':''}>${labelText}</option>`;
+    }).join('');
+    input.innerHTML = '<option value=""></option>' + eqOpts;
+  } else if (field.type === 'select-subcontractor') {
+    input = document.createElement('select');
+    input.innerHTML = '<option value=""></option>' + subcontractors.map(s=>`<option value="${s.name}" ${s.name===currentVal?'selected':''}>${s.name}</option>`).join('');
+  } else if (field.type === 'time') {
+    input = document.createElement('input');
+    input.type = 'time';
+    input.value = currentVal;
+  } else {
+    input = document.createElement('input');
+    input.type = field.type === 'number' ? 'number' : 'text';
+    input.value = currentVal;
+  }
+  input.style.width = '100%'; input.style.fontSize = '11px'; input.style.border = 'none'; input.style.padding = '2px';
+  const commit = () => updateGridCell(projectName, dateStr, field.key, input.value);
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') input.blur(); });
+  if (field.type.startsWith('select') || field.type === 'time') input.addEventListener('change', commit);
+  cellEl.innerHTML = '';
+  cellEl.appendChild(input);
+  input.focus();
+}
+window.openCellEditor = openCellEditor;
+
+function renderJournalGrid() {
+  const wrap = document.getElementById('journalGridWrap');
+  const dates = [];
+  for (let i=0; i<GRID_DAYS; i++) { const d = new Date(gridStartDate); d.setDate(gridStartDate.getDate()+i); dates.push(d); }
+  document.getElementById('gridDateLabel').textContent = dates[0].toLocaleDateString('he-IL') + ' — ' + dates[dates.length-1].toLocaleDateString('he-IL');
+
+  if (!projects.length) { wrap.innerHTML = '<div class="empty">אין פרויקטים עדיין — הוסף בטאב "פרויקטים".</div>'; return; }
+  if (!projects.filter(p => p.status === 'פעיל').length) { wrap.innerHTML = '<div class="empty">אין פרויקטים פעילים כרגע — כל הפרויקטים מסומנים "לא פעיל". סמן פרויקט כפעיל בטאב "פרויקטים" כדי שיופיע כאן.</div>'; return; }
+
+  // alternating tint per day column for visual separation between days
+  const dayTint = (i) => i % 2 === 0 ? '#FFFFFF' : '#F6F7F9';
+
+  let html = '<table style="min-width:900px; border-collapse:separate; border-spacing:0; font-size:12px;"><thead><tr>';
+  html += `<th style="min-width:90px; position:sticky; top:0; right:0; z-index:3; background:#1F2937; padding:8px 6px;">פרויקט</th>`;
+  html += `<th style="min-width:110px; position:sticky; top:0; right:90px; z-index:3; background:#1F2937; padding:8px 6px;">שדה</th>`;
+  dates.forEach((d, i) => {
+    const isToday = d.toDateString() === new Date().toDateString();
+    html += `<th style="${isToday?'background:#D97706;':'background:#1F2937;'} min-width:78px; position:sticky; top:0; z-index:2; padding:8px 4px; text-align:center;">
+      <div style="font-weight:700;">${d.toLocaleDateString('he-IL',{weekday:'short'})}</div>
+      <div style="font-size:10.5px; font-weight:400; opacity:.85;">${d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})}</div>
+    </th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  const todayColors = ['#DBEAFE','#DCFCE7','#FEF3C7','#FEE2E2','#EDE9FE','#FCE7F3','#CCFBF1','#FFEDD5'];
+  const activeProjectsOnly = projects.filter(p => p.status === 'פעיל');
+  activeProjectsOnly.forEach((proj, pIdx) => {
+    const color = todayColors[pIdx % todayColors.length];
+    const activeKeys = proj.activeFields || GRID_FIELDS.map(f => f.key);
+    const projectFields = GRID_FIELDS.filter(f => activeKeys.includes(f.key));
+    const rowsPerProject = projectFields.length + 2; // field rows + expense row + profit row
+    projectFields.forEach((field, fIdx) => {
+      html += '<tr>';
+      if (fIdx === 0) {
+        html += `<td rowspan="${rowsPerProject}" style="background:${color}; font-weight:700; text-align:center; padding:8px 6px; position:sticky; right:0; z-index:1; vertical-align:middle; font-size:11.5px; border-left:2px solid rgba(0,0,0,.08);">${proj.name}</td>`;
+      }
+      html += `<td style="background:#FAFAFA; font-weight:600; text-align:right; font-size:11px; position:sticky; right:90px; z-index:1; padding:7px 8px; border-left:1px solid #E5E7EB;">${field.label}</td>`;
+      dates.forEach((d, i) => {
+        const dateStr = todayLocalStr(d);
+        const entry = journal.find(e => e.project === proj.name && e.date === dateStr);
+        const val = entry ? (entry[field.key] || '') : '';
+        const displayVal = field.key.match(/revenue|transportExp|teamExp|craneExp/) && val ? Number(val).toLocaleString('he-IL') : val;
+        html += `<td style="cursor:pointer; text-align:center; padding:7px 4px; background:${dayTint(i)}; border-left:1px solid #EEF0F2; transition:background .1s;" onmouseover="this.style.background='#FEF3C7'" onmouseout="this.style.background='${dayTint(i)}'" onclick="openCellEditor(this,'${proj.name.replace(/'/g,"\\'")}','${dateStr}','${field.key}')">${displayVal}</td>`;
+      });
+      html += '</tr>';
+    });
+    // computed total expense row
+    html += `<tr style="background:#F1F3F5;"><td style="font-weight:700; font-size:11px; position:sticky; right:90px; z-index:1; background:#F1F3F5; padding:7px 8px; border-left:1px solid #E5E7EB;">סה"כ הוצאות</td>`;
+    dates.forEach((d, i) => {
+      const dateStr = todayLocalStr(d);
+      const entry = journal.find(e => e.project === proj.name && e.date === dateStr);
+      if (entry) {
+        const exp = totalExpense(entry);
+        html += `<td style="font-size:10.5px; text-align:center; padding:6px 4px; border-left:1px solid #E5E7EB; font-weight:600;">${fmtCurrency(exp)}</td>`;
+      } else {
+        html += '<td style="border-left:1px solid #E5E7EB;"></td>';
+      }
+    });
+    html += '</tr>';
+    // computed profit row
+    html += `<tr style="background:#F1F3F5;"><td style="font-weight:700; font-size:11px; position:sticky; right:90px; z-index:1; background:#F1F3F5; padding:7px 8px; border-left:1px solid #E5E7EB;">רווח</td>`;
+    dates.forEach((d, i) => {
+      const dateStr = todayLocalStr(d);
+      const entry = journal.find(e => e.project === proj.name && e.date === dateStr);
+      if (entry) {
+        const exp = totalExpense(entry);
+        const profit = (entry.revenue||0) - exp;
+        html += `<td class="${profit>=0?'profit-pos':'profit-neg'}" style="font-size:10.5px; text-align:center; padding:6px 4px; border-left:1px solid #E5E7EB;">${fmtCurrency(profit)}</td>`;
+      } else {
+        html += '<td style="border-left:1px solid #E5E7EB;"></td>';
+      }
+    });
+    html += '</tr>';
+  });
+
+  // grand total row: sums revenue/expense/profit across ALL projects, per day
+  html += `<tr style="background:#1F2937;"><td colspan="2" style="font-weight:800; font-size:12px; color:#fff; position:sticky; right:0; z-index:1; background:#1F2937; padding:9px 8px;">סה"כ הכנסה / הוצאה / רווח (כל הפרויקטים)</td>`;
+  dates.forEach((d) => {
+    const dateStr = todayLocalStr(d);
+    let dayRevenue = 0, dayExpense = 0;
+    journal.filter(e => e.date === dateStr).forEach(e => {
+      dayRevenue += (e.revenue || 0);
+      dayExpense += totalExpense(e);
+    });
+    const dayProfit = dayRevenue - dayExpense;
+    html += `<td style="font-size:9.5px; text-align:center; padding:6px 3px; color:#fff; line-height:1.5;">
+      ${fmtCurrency(dayRevenue)}<br>${fmtCurrency(dayExpense)}<br><b style="color:${dayProfit>=0?'#86EFAC':'#FCA5A5'};">${fmtCurrency(dayProfit)}</b>
+    </td>`;
+  });
+  html += '</tr>';
+
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+document.getElementById('gridPrevWeek').addEventListener('click', () => { gridStartDate.setDate(gridStartDate.getDate()-GRID_DAYS); renderJournalGrid(); });
+document.getElementById('gridNextWeek').addEventListener('click', () => { gridStartDate.setDate(gridStartDate.getDate()+GRID_DAYS); renderJournalGrid(); });
+document.getElementById('gridTodayBtn').addEventListener('click', () => { gridStartDate = sundayOf(new Date()); renderJournalGrid(); });
+
+document.getElementById('addJournalBtn').addEventListener('click', async () => {
+  if (!requireEdit()) return;
+  const date = document.getElementById('f-date').value;
+  const project = document.getElementById('f-project').value;
+  if (!date || !project) { alert("נא לבחור תאריך ופרויקט"); return; }
+  const teamSelected = Array.from(document.getElementById('f-team').selectedOptions).map(o=>o.value);
+  journal.unshift({
+    id: uid(), date, project,
+    workStart: document.getElementById('f-work-start').value,
+    workEnd: document.getElementById('f-work-end').value,
+    operator: document.getElementById('f-operator').value,
+    lead: document.getElementById('f-lead').value,
+    team: teamSelected.join(', '),
+    crane: document.getElementById('f-crane').value,
+    auxTool: document.getElementById('f-aux').value,
+    bobcatOperator: Array.from(document.getElementById('f-bobcat').selectedOptions).map(o=>o.value).join(', '),
+    subcontractor: Array.from(document.getElementById('f-sub').selectedOptions).map(o=>o.value).join(', '),
+    subWorkers: Number(document.getElementById('f-sub-workers').value) || 0,
+    subStart: document.getElementById('f-sub-start').value,
+    subEnd: document.getElementById('f-sub-end').value,
+    notes: document.getElementById('f-notes').value.trim(),
+    elements: Number(document.getElementById('f-elements').value) || 0,
+    revenue: Number(document.getElementById('f-revenue').value) || 0,
+    transportExp: Number(document.getElementById('f-exp-transport').value) || 0,
+    teamExp: Number(document.getElementById('f-exp-team').value) || 0,
+    craneExp: Number(document.getElementById('f-exp-crane').value) || 0,
+  });
+  await save(KEYS.journal, journal);
+  ['f-work-start','f-work-end','f-sub-workers','f-notes','f-elements','f-revenue','f-exp-transport','f-exp-team','f-exp-crane'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-sub-start').value = '';
+  document.getElementById('f-sub-end').value = '';
+  document.getElementById('f-sub').selectedIndex = -1;
+  document.getElementById('f-bobcat').selectedIndex = -1;
+  document.getElementById('f-team').selectedIndex = -1;
+  renderAll();
+});
+
+async function deleteJournal(id) {
+  if (!requireEdit()) return;
+  if (!confirm('למחוק את הרשומה הזו מהיומן? הפעולה לא הפיכה.')) return;
+  journal = journal.filter(e => e.id !== id);
+  await save(KEYS.journal, journal);
+  renderAll();
+}
+window.deleteJournal = deleteJournal;
+
+function totalExpense(e) { return (e.transportExp||0) + (e.teamExp||0) + (e.craneExp||0); }
+
+function renderJournalTable() {
+  const wrap = document.getElementById('journalTableWrap');
+  const searchInput = document.getElementById('journalSearchInput');
+  const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+  const filtered = query ? journal.filter(e => {
+    const haystack = [e.date, e.project, e.operator, e.lead, e.team, e.crane, e.auxTool, e.bobcatOperator, e.subcontractor, e.notes].join(' ').toLowerCase();
+    return haystack.includes(query);
+  }) : journal;
+  document.getElementById('entryCount').textContent = query ? `${filtered.length} מתוך ${journal.length}` : journal.length;
+  if (!journal.length) { wrap.innerHTML = '<div class="empty">אין רשומות עדיין.</div>'; return; }
+  if (!filtered.length) { wrap.innerHTML = '<div class="empty">אין תוצאות התואמות לחיפוש.</div>'; return; }
+  let html = '<table><thead><tr><th>תאריך</th><th>פרויקט</th><th>מנופאי</th><th>ראש צוות</th><th>צוות</th><th>מנוף</th><th>כלי עזר</th><th>מפעיל בובקט</th><th>קבלן משנה</th><th>עובדי קבלן</th><th>שעות קבלן</th><th>שעות עבודה</th><th>אלמנטים</th><th>הכנסה</th><th>הוצאה</th><th>רווח</th><th>הערות</th><th></th></tr></thead><tbody>';
+  filtered.forEach(e => {
+    const exp = totalExpense(e);
+    const profit = (e.revenue||0) - exp;
+    const subHours = (e.subStart || e.subEnd) ? `${e.subStart||'?'}–${e.subEnd||'?'}` : '—';
+    const workHours = (e.workStart || e.workEnd) ? `${e.workStart||'?'}–${e.workEnd||'?'}` : '—';
+    html += `<tr><td>${e.date}</td><td>${e.project}</td><td>${e.operator||'—'}</td><td>${e.lead||'—'}</td><td class="cell-small">${e.team||'—'}</td>
+      <td>${e.crane||'—'}</td><td>${e.auxTool||'—'}</td><td>${e.bobcatOperator||'—'}</td><td>${e.subcontractor||'—'}</td><td>${e.subWorkers||'—'}</td><td>${subHours}</td><td>${workHours}</td><td>${e.elements}</td>
+      <td>${fmtCurrency(e.revenue)}</td><td>${fmtCurrency(exp)}</td>
+      <td class="${profit>=0?'profit-pos':'profit-neg'}">${fmtCurrency(profit)}</td><td class="cell-small">${e.notes||''}</td>
+      <td><button class="btn secondary danger" onclick="deleteJournal(${e.id})">מחק</button></td></tr>`;
+  });
+  wrap.innerHTML = html + '</tbody></table>';
+}
+document.getElementById('journalSearchInput').addEventListener('input', renderJournalTable);
+
+function populateProjectFieldsCheckboxes(container, selectedKeys) {
+  const selected = selectedKeys || GRID_FIELDS.map(f => f.key);
+  container.innerHTML = GRID_FIELDS.map(f =>
+    `<label style="display:flex; align-items:center; gap:4px; font-size:12px; cursor:pointer;">
+      <input type="checkbox" value="${f.key}" ${selected.includes(f.key) ? 'checked' : ''}> ${f.label}
+    </label>`
+  ).join('');
+}
+populateProjectFieldsCheckboxes(document.getElementById('p-fields'));
+
+document.getElementById('pFieldsSelectAll').addEventListener('click', () => {
+  document.querySelectorAll('#p-fields input[type=checkbox]').forEach(cb => cb.checked = true);
+});
+document.getElementById('pFieldsClearAll').addEventListener('click', () => {
+  document.querySelectorAll('#p-fields input[type=checkbox]').forEach(cb => cb.checked = false);
+});
+
+document.getElementById('addProjectBtn').addEventListener('click', async () => {
+  if (!requireEdit()) return;
+  const name = document.getElementById('p-name').value.trim();
+  if (!name) { alert("נא להזין שם פרויקט"); return; }
+  const activeFields = Array.from(document.querySelectorAll('#p-fields input:checked')).map(cb => cb.value);
+  projects.unshift({
+    id: uid(), name,
+    location: document.getElementById('p-location').value.trim(),
+    client: document.getElementById('p-client').value.trim(),
+    status: document.getElementById('p-status').value,
+    activeFields: activeFields.length ? activeFields : GRID_FIELDS.map(f => f.key),
+  });
+  await save(KEYS.projects, projects);
+  ['p-name','p-location','p-client'].forEach(id => document.getElementById(id).value = '');
+  populateProjectFieldsCheckboxes(document.getElementById('p-fields'));
+  renderAll();
+});
+async function deleteProject(id) { if (!requireEdit()) return; if (!confirm('למחוק את הפרויקט? הרשומות ביומן עבורו יישארו אך לא יהיו משויכות לפרויקט קיים.')) return; projects = projects.filter(p => p.id !== id); await save(KEYS.projects, projects); renderAll(); }
+window.deleteProject = deleteProject;
+
+function editProjectFields(cellEl, id) {
+  if (!requireEdit()) return;
+  if (cellEl.querySelector('.checklist')) return;
+  const proj = projects.find(p => p.id === id);
+  const currentFields = proj.activeFields || GRID_FIELDS.map(f => f.key);
+  const box = document.createElement('div');
+  box.className = 'checklist';
+  box.style.cssText = 'position:absolute; z-index:50; background:#fff; border:1px solid var(--border); border-radius:8px; padding:8px; box-shadow:0 4px 12px rgba(0,0,0,.15); min-width:200px; text-align:right;';
+  box.innerHTML = `<div style="display:flex; gap:6px; margin-bottom:6px;">
+      <button type="button" class="btn secondary" id="popupSelectAll" style="flex:1; font-size:10px; padding:4px;">✅ הכל</button>
+      <button type="button" class="btn secondary" id="popupClearAll" style="flex:1; font-size:10px; padding:4px;">⬜ אף אחד</button>
+    </div>` + GRID_FIELDS.map(f =>
+    `<label style="display:flex; align-items:center; gap:6px; padding:3px 5px; font-size:11.5px; cursor:pointer;">
+      <input type="checkbox" value="${f.key}" ${currentFields.includes(f.key)?'checked':''}> ${f.label}
+    </label>`
+  ).join('') + `<button type="button" class="btn secondary" style="width:100%; margin-top:6px; font-size:10.5px;">✓ שמור וסגור</button>`;
+  cellEl.style.position = 'relative';
+  cellEl.appendChild(box);
+  box.querySelector('#popupSelectAll').addEventListener('click', () => {
+    box.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = true);
+  });
+  box.querySelector('#popupClearAll').addEventListener('click', () => {
+    box.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = false);
+  });
+  const commitAndClose = async () => {
+    const checked = Array.from(box.querySelectorAll('input[type=checkbox]:checked')).map(cb=>cb.value);
+    proj.activeFields = checked.length ? checked : GRID_FIELDS.map(f => f.key);
+    await save(KEYS.projects, projects);
+    renderProjectsTable();
+    renderJournalGrid();
+  };
+  box.querySelector('button').addEventListener('click', commitAndClose);
+  setTimeout(() => {
+    document.addEventListener('click', function outside(ev) {
+      if (!box.contains(ev.target) && ev.target !== cellEl) {
+        document.removeEventListener('click', outside);
+        commitAndClose();
+      }
+    });
+  }, 0);
+}
+window.editProjectFields = editProjectFields;
+
+function renderProjectsTable() {
+  const wrap = document.getElementById('projectsTableWrap');
+  if (!projects.length) { wrap.innerHTML = '<div class="empty">אין פרויקטים עדיין.</div>'; return; }
+  let html = '<table><thead><tr><th>שם</th><th>מיקום</th><th>מזמין</th><th>סטטוס</th><th>שדות ביומן</th><th></th></tr></thead><tbody>';
+  projects.forEach(p => {
+    const fieldCount = (p.activeFields || GRID_FIELDS.map(f=>f.key)).length;
+    html += `<tr><td>${p.name}</td><td>${p.location||'—'}</td><td>${p.client||'—'}</td>
+      <td><span class="status-pill ${p.status==='פעיל'?'status-active':'status-inactive'}" style="cursor:pointer;" onclick="toggleProjectStatus(${p.id})">${p.status}</span></td>
+      <td style="cursor:pointer; color:var(--blue); text-decoration:underline;" onclick="editProjectFields(this,${p.id})">${fieldCount}/${GRID_FIELDS.length} שדות</td>
+      <td><button class="btn secondary danger" onclick="deleteProject(${p.id})">מחק</button></td></tr>`;
+  });
+  wrap.innerHTML = html + '</tbody></table>';
+}
+
+async function toggleProjectStatus(id) {
+  if (!requireEdit()) return;
+  const proj = projects.find(p => p.id === id);
+  proj.status = proj.status === 'פעיל' ? 'לא פעיל' : 'פעיל';
+  await save(KEYS.projects, projects);
+  renderAll();
+}
+window.toggleProjectStatus = toggleProjectStatus;
+
+document.getElementById('addPersonBtn').addEventListener('click', async () => {
+  if (!requireEdit()) return;
+  const name = document.getElementById('pe-name').value.trim();
+  if (!name) { alert("נא להזין שם"); return; }
+  const roles = Array.from(document.querySelectorAll('#pe-roles input:checked')).map(cb=>cb.value);
+  if (!roles.length) { alert("נא לבחור לפחות תפקיד אחד"); return; }
+  people.unshift({
+    id: uid(), name, roles,
+    idNumber: document.getElementById('pe-id').value.trim(),
+    phone: document.getElementById('pe-phone').value.trim(),
+  });
+  await save(KEYS.people, people);
+  ['pe-name','pe-id','pe-phone'].forEach(id => document.getElementById(id).value = '');
+  document.querySelectorAll('#pe-roles input:checked').forEach(cb => cb.checked = false);
+  renderAll();
+});
+async function deletePerson(id) { if (!requireEdit()) return; if (!confirm('למחוק את העובד? הפעולה לא הפיכה.')) return; people = people.filter(p => p.id !== id); await save(KEYS.people, people); renderAll(); }
+window.deletePerson = deletePerson;
+function renderPeopleTable() {
+  const wrap = document.getElementById('peopleTableWrap');
+  if (!people.length) { wrap.innerHTML = '<div class="empty">אין עובדים עדיין.</div>'; return; }
+  let html = '<table><thead><tr><th>שם</th><th>תפקידים (לחץ לעריכה)</th><th>ת״ז</th><th>טלפון</th><th></th></tr></thead><tbody>';
+  people.forEach(p => {
+    html += `<tr><td style="cursor:pointer;" onclick="editPersonName(this,${p.id})">${p.name}</td><td style="cursor:pointer;" onclick="editPersonRoles(this,${p.id})">${p.roles.join(', ')}</td>
+      <td style="cursor:pointer;" onclick="editPersonField(this,${p.id},'idNumber')">${p.idNumber || '<span style="color:var(--muted);">לחץ להזנה</span>'}</td>
+      <td style="cursor:pointer;" onclick="editPersonField(this,${p.id},'phone')">${p.phone || '<span style="color:var(--muted);">לחץ להזנה</span>'}</td>
+      <td><button class="btn secondary danger" onclick="deletePerson(${p.id})">מחק</button></td></tr>`;
+  });
+  wrap.innerHTML = html + '</tbody></table>';
+}
+
+async function editPersonName(cellEl, id) {
+  if (!requireEdit()) return;
+  if (cellEl.querySelector('input')) return;
+  const p = people.find(pp => pp.id === id);
+  const oldName = p.name;
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = oldName;
+  input.style.fontSize = '12px'; input.style.width = '100%';
+  const commit = async () => {
+    const newName = input.value.trim();
+    if (!newName || newName === oldName) { renderPeopleTable(); return; }
+    if (!confirm(`לשנות את השם "${oldName}" ל-"${newName}"? זה יעדכן גם את כל הרשומות הקיימות ביומן, תכנוני היעדרות וכו' שמזכירות את השם הישן.`)) { renderPeopleTable(); return; }
+    p.name = newName;
+    // cascade rename across journal entries
+    journal.forEach(e => {
+      if (e.operator === oldName) e.operator = newName;
+      if (e.lead === oldName) e.lead = newName;
+      if (e.bobcatOperator) e.bobcatOperator = e.bobcatOperator.split(',').map(s=>s.trim()===oldName?newName:s.trim()).join(', ');
+      if (e.team) e.team = e.team.split(',').map(s=>s.trim()===oldName?newName:s.trim()).join(', ');
+    });
+    // cascade rename across absence plans
+    absencePlans.forEach(a => { if (a.name === oldName) a.name = newName; });
+    await Promise.all([
+      save(KEYS.people, people),
+      save(KEYS.journal, journal),
+      save(KEYS.absencePlans, absencePlans),
+    ]);
+    renderAll();
+  };
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') input.blur(); });
+  cellEl.innerHTML = '';
+  cellEl.appendChild(input);
+  input.focus();
+}
+window.editPersonName = editPersonName;
+
+function editPersonField(cellEl, id, field) {
+  if (!requireEdit()) return;
+  if (cellEl.querySelector('input')) return;
+  const p = people.find(pp => pp.id === id);
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = p[field] || '';
+  input.style.fontSize = '12px'; input.style.width = '100%';
+  const commit = async () => { p[field] = input.value.trim(); await save(KEYS.people, people); renderPeopleTable(); };
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') input.blur(); });
+  cellEl.innerHTML = '';
+  cellEl.appendChild(input);
+  input.focus();
+}
+window.editPersonField = editPersonField;
+
+function editPersonRoles(cellEl, id) {
+  if (!requireEdit()) return;
+  if (cellEl.querySelector('.checklist')) return;
+  const p = people.find(pp => pp.id === id);
+  const ALL_ROLES = ['מנופאי','ראש צוות','עובד צוות','מפעיל בובקט','מהנדס'];
+  const box = document.createElement('div');
+  box.className = 'checklist';
+  box.style.cssText = 'position:absolute; z-index:50; background:#fff; border:1px solid var(--border); border-radius:8px; padding:6px; box-shadow:0 4px 12px rgba(0,0,0,.15); min-width:150px; text-align:right;';
+  box.innerHTML = ALL_ROLES.map(r =>
+    `<label style="display:flex; align-items:center; gap:6px; padding:4px 6px; font-size:11.5px; cursor:pointer; border-radius:5px;" onmouseover="this.style.background='#F3F4F6'" onmouseout="this.style.background=''">
+      <input type="checkbox" value="${r}" ${p.roles.includes(r)?'checked':''} style="cursor:pointer;"> ${r}
+    </label>`
+  ).join('') + `<button type="button" class="btn secondary" style="width:100%; margin-top:6px; font-size:10.5px;">✓ סגור</button>`;
+  cellEl.style.position = 'relative';
+  cellEl.appendChild(box);
+  const commitAndClose = async () => {
+    const checked = Array.from(box.querySelectorAll('input[type=checkbox]:checked')).map(cb=>cb.value);
+    if (!checked.length) { alert("חייב לפחות תפקיד אחד"); return; }
+    p.roles = checked;
+    await save(KEYS.people, people);
+    renderPeopleTable();
+    renderAll();
+  };
+  box.querySelector('button').addEventListener('click', commitAndClose);
+  setTimeout(() => {
+    document.addEventListener('click', function outside(ev) {
+      if (!box.contains(ev.target) && ev.target !== cellEl) {
+        document.removeEventListener('click', outside);
+        commitAndClose();
+      }
+    });
+  }, 0);
+}
+window.editPersonRoles = editPersonRoles;
+
+document.getElementById('addEquipmentBtn').addEventListener('click', async () => {
+  if (!requireEdit()) return;
+  const name = document.getElementById('eq-name').value.trim();
+  if (!name) { alert("נא להזין שם/דגם"); return; }
+  equipment.unshift({
+    id: uid(), name,
+    category: document.getElementById('eq-category').value,
+    plate: document.getElementById('eq-plate').value.trim(),
+    year: document.getElementById('eq-year').value,
+    capacity: document.getElementById('eq-capacity').value.trim(),
+    license: document.getElementById('eq-license').value,
+    notes: document.getElementById('eq-notes').value.trim(),
+  });
+  await save(KEYS.equipment, equipment);
+  ['eq-name','eq-plate','eq-year','eq-capacity','eq-license','eq-notes'].forEach(id => document.getElementById(id).value = '');
+  renderAll();
+});
+async function deleteEquipment(id) { if (!requireEdit()) return; if (!confirm('למחוק את הכלי? הפעולה לא הפיכה.')) return; equipment = equipment.filter(e => e.id !== id); await save(KEYS.equipment, equipment); renderAll(); }
+window.deleteEquipment = deleteEquipment;
+function renderEquipmentTable() {
+  const wrap = document.getElementById('equipmentTableWrap');
+  document.getElementById('eqCount').textContent = equipment.length;
+  if (!equipment.length) { wrap.innerHTML = '<div class="empty">אין ציוד עדיין.</div>'; return; }
+  const today = todayLocalStr();
+  const in60 = new Date(); in60.setDate(in60.getDate()+60);
+  const in60Str = todayLocalStr(in60);
+  const editable = (val) => val ? val : '<span style="color:var(--muted);">לחץ להזנה</span>';
+
+  function rowsFor(category) {
+    return equipment.filter(e => (e.category || 'מנוף') === category).map(e => {
+      const expired = e.license && e.license < today;
+      const soon = e.license && !expired && e.license <= in60Str;
+      let pillClass = '', labelSuffix = '';
+      if (e.license) {
+        if (expired) { pillClass = 'status-sick'; labelSuffix = ' (פג)'; }
+        else if (soon) { pillClass = 'status-waiting'; labelSuffix = ' (בקרוב)'; }
+      }
+      const licDisplay = e.license ? `<span class="status-pill ${pillClass}">${e.license}${labelSuffix}</span>` : '<span style="color:var(--muted);">לחץ להזנה</span>';
+      return `<tr><td>${e.name}</td>
+        <td style="cursor:pointer;" onclick="editEquipmentField(this,${e.id},'plate','text')">${editable(e.plate)}</td>
+        <td style="cursor:pointer;" onclick="editEquipmentField(this,${e.id},'year','number')">${editable(e.year)}</td>
+        <td style="cursor:pointer;" onclick="editEquipmentField(this,${e.id},'capacity','text')">${editable(e.capacity)}</td>
+        <td style="cursor:pointer;" onclick="editEquipmentField(this,${e.id},'license','date')">${licDisplay}</td>
+        <td class="cell-small" style="cursor:pointer;" onclick="editEquipmentField(this,${e.id},'notes','text')">${editable(e.notes)}</td>
+        <td><button class="btn secondary danger" onclick="deleteEquipment(${e.id})">מחק</button></td></tr>`;
+    }).join('');
+  }
+
+  const headerRow = '<tr><th>דגם</th><th>מספר רישוי</th><th>שנה</th><th>כושר הרמה</th><th>תוקף רישיון</th><th>הערות</th><th></th></tr>';
+  const cranes = rowsFor('מנוף');
+  const vehicles = rowsFor('רכב פרטי');
+
+  let html = '<table><thead>' + headerRow + '</thead><tbody>';
+  html += `<tr><td colspan="7" style="background:#1F2937; color:#fff; font-weight:700; text-align:right; padding:6px 10px;">מנופים</td></tr>`;
+  html += cranes || '<tr><td colspan="7" class="empty">אין מנופים.</td></tr>';
+  html += `<tr><td colspan="7" style="background:#D97706; color:#fff; font-weight:700; text-align:right; padding:6px 10px;">רכבים פרטיים</td></tr>`;
+  html += vehicles || '<tr><td colspan="7" class="empty">אין רכבים.</td></tr>';
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+function editEquipmentField(cellEl, id, field, inputType) {
+  if (!requireEdit()) return;
+  if (cellEl.querySelector('input')) return;
+  const eq = equipment.find(e => e.id === id);
+  const input = document.createElement('input');
+  input.type = inputType;
+  input.value = eq[field] || '';
+  input.style.fontSize = '12px'; input.style.width = '100%';
+  const commit = async () => {
+    eq[field] = input.value;
+    await save(KEYS.equipment, equipment);
+    renderEquipmentTable();
+    renderKPIs();
+  };
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') input.blur(); });
+  cellEl.innerHTML = '';
+  cellEl.appendChild(input);
+  input.focus();
+}
+window.editEquipmentField = editEquipmentField;
+
+document.getElementById('addSubcontractorBtn').addEventListener('click', async () => {
+  if (!requireEdit()) return;
+  const name = document.getElementById('sub-name').value.trim();
+  if (!name) { alert("נא להזין שם קבלן/חברה"); return; }
+  subcontractors.unshift({
+    id: uid(), name,
+    role: document.getElementById('sub-role').value.trim(),
+    phone: document.getElementById('sub-phone').value.trim(),
+  });
+  await save(KEYS.subcontractors, subcontractors);
+  ['sub-name','sub-role','sub-phone'].forEach(id => document.getElementById(id).value = '');
+  renderAll();
+});
+async function deleteSubcontractor(id) { if (!requireEdit()) return; if (!confirm('למחוק את קבלן המשנה? הפעולה לא הפיכה.')) return; subcontractors = subcontractors.filter(s => s.id !== id); await save(KEYS.subcontractors, subcontractors); renderAll(); }
+window.deleteSubcontractor = deleteSubcontractor;
+
+function renderSubcontractorsTable() {
+  const wrap = document.getElementById('subcontractorsTableWrap');
+  document.getElementById('subCount').textContent = subcontractors.length;
+  if (!subcontractors.length) { wrap.innerHTML = '<div class="empty">אין קבלני משנה עדיין.</div>'; return; }
+  let html = '<table><thead><tr><th>שם</th><th>סוג עבודה</th><th>טלפון</th><th></th></tr></thead><tbody>';
+  subcontractors.forEach(s => {
+    html += `<tr><td>${s.name}</td>
+      <td style="cursor:pointer;" onclick="editSubField(this,${s.id},'role')">${s.role || '<span style="color:var(--muted);">לחץ להזנה</span>'}</td>
+      <td style="cursor:pointer;" onclick="editSubField(this,${s.id},'phone')">${s.phone || '<span style="color:var(--muted);">לחץ להזנה</span>'}</td>
+      <td><button class="btn secondary danger" onclick="deleteSubcontractor(${s.id})">מחק</button></td></tr>`;
+  });
+  wrap.innerHTML = html + '</tbody></table>';
+}
+
+function editSubField(cellEl, id, field) {
+  if (!requireEdit()) return;
+  if (cellEl.querySelector('input')) return;
+  const s = subcontractors.find(x => x.id === id);
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = s[field] || '';
+  input.style.fontSize = '12px'; input.style.width = '100%';
+  const commit = async () => { s[field] = input.value.trim(); await save(KEYS.subcontractors, subcontractors); renderSubcontractorsTable(); };
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') input.blur(); });
+  cellEl.innerHTML = '';
+  cellEl.appendChild(input);
+  input.focus();
+}
+window.editSubField = editSubField;
+
+function didPersonWork(personName, date) {
+  return journal.some(e => e.date === date && (e.operator === personName || e.lead === personName || (e.bobcatOperator && e.bobcatOperator.split(',').map(s=>s.trim()).includes(personName)) || (e.team && e.team.split(',').map(s=>s.trim()).includes(personName))));
+}
+function calcHoursDuration(start, end) {
+  if (!start || !end) return null;
+  const [sh, sm] = start.split(':').map(Number);
+  const [eh, em] = end.split(':').map(Number);
+  let mins = (eh*60+em) - (sh*60+sm);
+  if (mins < 0) mins += 24*60; // handle overnight shifts
+  return Math.round((mins/60) * 100) / 100;
+}
+function getWorkHours(personName, date) {
+  const entries = journal.filter(e => e.date === date && (e.operator === personName || e.lead === personName || (e.bobcatOperator && e.bobcatOperator.split(',').map(s=>s.trim()).includes(personName)) || (e.team && e.team.split(',').map(s=>s.trim()).includes(personName))));
+  const withHours = entries.filter(e => e.workStart || e.workEnd);
+  if (!withHours.length) return null;
+  return withHours.map(e => {
+    const dur = calcHoursDuration(e.workStart, e.workEnd);
+    return `${e.workStart||'?'}–${e.workEnd||'?'}${dur!==null ? ` (${dur} ש')` : ''}`;
+  }).join(', ');
+}
+function getTotalWorkHoursInMonth(personName, monthKeyStr) {
+  let total = 0;
+  journal.filter(e => monthKey(e.date)===monthKeyStr && (e.operator === personName || e.lead === personName || (e.bobcatOperator && e.bobcatOperator.split(',').map(s=>s.trim()).includes(personName)) || (e.team && e.team.split(',').map(s=>s.trim()).includes(personName)))).forEach(e => {
+    const dur = calcHoursDuration(e.workStart, e.workEnd);
+    if (dur !== null) total += dur;
+  });
+  return Math.round(total * 100) / 100;
+}
+function countPersonAssignments(personName, date) {
+  // counts how many DIFFERENT project entries this person is scheduled to on this date (across all roles)
+  let count = 0;
+  journal.filter(e => e.date === date).forEach(e => {
+    if (e.operator === personName) count++;
+    if (e.lead === personName) count++;
+    if (e.bobcatOperator && e.bobcatOperator.split(',').map(s=>s.trim()).includes(personName)) count++;
+    if (e.team && e.team.split(',').map(s=>s.trim()).includes(personName)) count++;
+  });
+  return count;
+}
+function getPlannedAbsenceType(personName, date) {
+  const plan = absencePlans.find(a => a.name === personName && date >= a.from && date <= a.to);
+  return plan ? plan.type : null;
+}
+function getAttendanceStatus(personId, personName, date) {
+  const dow = new Date(date).getDay();
+  if (dow === 5 || dow === 6) return 'סוף שבוע'; // Friday/Saturday are not workdays — never show חופש/מחלה/עבד here
+  const key = `${personId}_${date}`;
+  if (attendanceOverrides[key]) return attendanceOverrides[key];
+  const planned = getPlannedAbsenceType(personName, date);
+  if (planned) return planned;
+  const count = countPersonAssignments(personName, date);
+  if (count > 1) return `עבד (${count})`; // conflict: scheduled to more than one project on the same day
+  return count === 1 ? 'עבד' : 'פנוי';
+}
+const STATUS_CYCLE = ['עבד', 'חופש', 'מחלה', 'ממתין לשיבוץ', 'פנוי'];
+const STATUS_CLASS = { 'עבד':'status-worked', 'חופש':'status-vacation', 'מחלה':'status-sick', 'ממתין לשיבוץ':'status-waiting', 'פנוי':'status-inactive', 'סוף שבוע':'status-inactive' };
+function getStatusClass(status) {
+  if (status.startsWith('עבד (')) return 'status-conflict'; // red highlight for double-booking
+  return STATUS_CLASS[status] || 'status-inactive';
+}
+async function cycleAttendance(personId, personName, date) {
+  if (!requireEdit()) return;
+  const dow = new Date(date).getDay();
+  if (dow === 5 || dow === 6) { alert('שישי/שבת אינם ימי עבודה — אין אפשרות לסמן סטטוס.'); return; }
+  const key = `${personId}_${date}`;
+  const hasManualOverride = !!attendanceOverrides[key];
+  const current = getAttendanceStatus(personId, personName, date);
+  const idx = STATUS_CYCLE.indexOf(current);
+  if (hasManualOverride && idx === STATUS_CYCLE.length - 1) {
+    // clicking past the last status clears the manual override, letting planning/auto logic take over again
+    delete attendanceOverrides[key];
+  } else {
+    attendanceOverrides[key] = STATUS_CYCLE[(idx + 1) % STATUS_CYCLE.length];
+  }
+  await save(KEYS.attendance, attendanceOverrides);
+  renderAttendance();
+  renderAbsenceSummaryTable();
+  renderAttendanceMonthlySummary();
+  renderKPIs();
+}
+window.cycleAttendance = cycleAttendance;
+function renderAttendance() {
+  document.getElementById('attDateLabel').textContent = new Date(attDate).toLocaleDateString('he-IL', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+  const wrap = document.getElementById('attendanceTableWrap');
+  if (!people.length) { wrap.innerHTML = '<div class="empty">אין עובדים ברשימה.</div>'; return; }
+  let html = '<table><thead><tr><th>שם</th><th>תפקיד</th><th>סטטוס</th><th>שעות עבודה בפועל</th></tr></thead><tbody>';
+  people.forEach(p => {
+    const status = getAttendanceStatus(p.id, p.name, attDate);
+    const hours = status === 'עבד' ? (getWorkHours(p.name, attDate) || '—') : '—';
+    html += `<tr><td>${p.name}</td><td>${p.roles.join(', ')}</td>
+      <td><span class="status-pill ${getStatusClass(status)}" style="cursor:pointer;" onclick="cycleAttendance(${p.id},'${p.name.replace(/'/g,"\\'")}','${attDate}')">${status}</span></td>
+      <td style="font-size:11.5px;">${hours}</td></tr>`;
+  });
+  wrap.innerHTML = html + '</tbody></table>';
+}
+function didEquipmentWork(eqName, date) {
+  return journal.some(e => e.date === date && (e.crane === eqName || e.auxTool === eqName));
+}
+function getEquipmentStatus(eqId, eqName, date) {
+  const key = `eq_${eqId}_${date}`;
+  if (equipmentStatusOverrides[key]) return equipmentStatusOverrides[key];
+  const planned = getPlannedEquipmentDowntime(eqName, date);
+  if (planned) return planned;
+  return didEquipmentWork(eqName, date) ? 'עבד' : 'פנוי';
+}
+const EQ_STATUS_CYCLE = ['עבד', 'ממתין לסידור', 'תקול', 'פנוי'];
+const EQ_STATUS_CLASS = { 'עבד':'status-worked', 'ממתין לסידור':'status-waiting', 'תקול':'status-sick', 'פנוי':'status-inactive' };
+async function cycleEquipmentStatus(eqId, eqName, date) {
+  if (!requireEdit()) return;
+  const key = `eq_${eqId}_${date}`;
+  const hasManualOverride = !!equipmentStatusOverrides[key];
+  const current = getEquipmentStatus(eqId, eqName, date);
+  const idx = EQ_STATUS_CYCLE.indexOf(current);
+  if (hasManualOverride && idx === EQ_STATUS_CYCLE.length - 1) {
+    // clicking past the last status clears the manual override, letting planning/auto logic take over again
+    delete equipmentStatusOverrides[key];
+  } else {
+    equipmentStatusOverrides[key] = EQ_STATUS_CYCLE[(idx + 1) % EQ_STATUS_CYCLE.length];
+  }
+  await save(KEYS.equipmentStatus, equipmentStatusOverrides);
+  renderEquipmentStatusTable();
+  renderKPIs();
+}
+window.cycleEquipmentStatus = cycleEquipmentStatus;
+function renderEquipmentStatusTable() {
+  const wrap = document.getElementById('equipmentStatusTableWrap');
+  if (!wrap) return;
+  const workEquipment = equipment.filter(e => (e.category || 'מנוף') === 'מנוף');
+  if (!workEquipment.length) { wrap.innerHTML = '<div class="empty">אין כלי עבודה עדיין.</div>'; return; }
+  let html = '<table><thead><tr><th>דגם</th><th>סטטוס</th></tr></thead><tbody>';
+  workEquipment.forEach(eq => {
+    const status = getEquipmentStatus(eq.id, eq.name, attDate);
+    html += `<tr><td>${eq.name}</td>
+      <td><span class="status-pill ${EQ_STATUS_CLASS[status]}" style="cursor:pointer;" onclick="cycleEquipmentStatus(${eq.id},'${eq.name.replace(/'/g,"\\'")}','${attDate}')">${status}</span></td></tr>`;
+  });
+  wrap.innerHTML = html + '</tbody></table>';
+}
+
+function refreshAbsencePlanDropdown() {
+  fillSelect(document.getElementById('ap-name'), people.map(p=>p.name), "בחר עובד");
+}
+
+document.getElementById('addAbsencePlanBtn').addEventListener('click', async () => {
+  if (!requireEdit()) return;
+  const name = document.getElementById('ap-name').value;
+  const type = document.getElementById('ap-type').value;
+  const from = document.getElementById('ap-from').value;
+  const to = document.getElementById('ap-to').value;
+  if (!name || !from || !to) { alert("נא למלא שם, מתאריך ועד תאריך"); return; }
+  absencePlans.unshift({ id: uid(), name, type, from, to });
+  await save(KEYS.absencePlans, absencePlans);
+  document.getElementById('ap-from').value = ''; document.getElementById('ap-to').value = '';
+  renderAbsencePlans();
+  renderAttendanceMonthlySummary();
+  renderAbsenceSummaryTable();
+});
+
+async function deleteAbsencePlan(id) {
+  if (!requireEdit()) return;
+  if (!confirm('למחוק את תכנון ההיעדרות?')) return;
+  absencePlans = absencePlans.filter(a => a.id !== id);
+  await save(KEYS.absencePlans, absencePlans);
+  renderAbsencePlans();
+  renderAttendanceMonthlySummary();
+  renderAbsenceSummaryTable();
+}
+window.deleteAbsencePlan = deleteAbsencePlan;
+
+let absLookupMonth = new Date().toISOString().slice(0,7); // default: current month
+let eqLookupMonth = new Date().toISOString().slice(0,7);
+
+function refreshAbsLookupDropdown() {
+  const sel = document.getElementById('absLookupPerson');
+  const current = sel.value;
+  fillSelect(sel, people.map(p=>p.name), "בחר עובד");
+  if (current && people.some(p=>p.name===current)) sel.value = current;
+}
+
+function getAllAbsenceDatesForPerson(personName) {
+  const person = people.find(p => p.name === personName);
+  const map = {}; // date -> type
+  if (person) {
+    Object.keys(attendanceOverrides).forEach(key => {
+      const [pid, date] = key.split('_');
+      if (Number(pid) !== person.id) return;
+      const dow = new Date(date).getDay();
+      if (dow === 5 || dow === 6) return;
+      const status = attendanceOverrides[key];
+      if (status === 'חופש' || status === 'מחלה' || status === 'ממתין לשיבוץ') map[date] = status;
+    });
+  }
+  absencePlans.filter(a => a.name === personName).forEach(a => {
+    const d = new Date(a.from);
+    const to = new Date(a.to);
+    while (d <= to) {
+      const dow = d.getDay();
+      if (dow !== 5 && dow !== 6) {
+        const dateStr = todayLocalStr(d);
+        if (!map[dateStr]) map[dateStr] = a.type;
+      }
+      d.setDate(d.getDate() + 1);
+    }
+  });
+  return Object.entries(map).sort((a,b) => b[0].localeCompare(a[0])); // newest first
+}
+
+function renderAbsLookup() {
+  const wrap = document.getElementById('absLookupWrap');
+  if (!wrap) return;
+  const labelEl = document.getElementById('absLookupMonthLabel');
+  if (labelEl) {
+    if (absLookupMonth) {
+      const [y,m] = absLookupMonth.split('-').map(Number);
+      labelEl.textContent = `${HEBREW_MONTHS[m-1]} ${y}`;
+    } else {
+      labelEl.textContent = 'כל הזמן';
+    }
+  }
+  const personName = document.getElementById('absLookupPerson').value;
+  if (!personName) { wrap.innerHTML = '<div class="empty">אין עובדים עדיין.</div>'; return; }
+  let dates = getAllAbsenceDatesForPerson(personName);
+  if (absLookupMonth) dates = dates.filter(([date]) => monthKey(date) === absLookupMonth);
+  if (!dates.length) { wrap.innerHTML = `<div class="empty">אין רשומות היעדרות עבור ${personName}${absLookupMonth ? ' בחודש זה' : ''}.</div>`; return; }
+  let html = '<table><thead><tr><th>תאריך</th><th>יום</th><th>סוג</th></tr></thead><tbody>';
+  dates.forEach(([date, type]) => {
+    const dayName = new Date(date).toLocaleDateString('he-IL', {weekday:'long'});
+    html += `<tr><td>${date}</td><td>${dayName}</td><td><span class="status-pill ${getStatusClass(type)}">${type}</span></td></tr>`;
+  });
+  wrap.innerHTML = html + '</tbody></table>';
+}
+document.getElementById('absLookupPerson').addEventListener('change', renderAbsLookup);
+document.getElementById('absLookupPrevMonth').addEventListener('click', () => {
+  const base = absLookupMonth || new Date().toISOString().slice(0,7);
+  const [y,m] = base.split('-').map(Number);
+  absLookupMonth = m === 1 ? `${y-1}-12` : `${y}-${String(m-1).padStart(2,'0')}`;
+  renderAbsLookup();
+});
+document.getElementById('absLookupNextMonth').addEventListener('click', () => {
+  const base = absLookupMonth || new Date().toISOString().slice(0,7);
+  const [y,m] = base.split('-').map(Number);
+  absLookupMonth = m === 12 ? `${y+1}-01` : `${y}-${String(m+1).padStart(2,'0')}`;
+  renderAbsLookup();
+});
+document.getElementById('absLookupThisMonth').addEventListener('click', () => {
+  absLookupMonth = new Date().toISOString().slice(0,7);
+  renderAbsLookup();
+});
+document.getElementById('absLookupAllTime').addEventListener('click', () => {
+  absLookupMonth = null;
+  renderAbsLookup();
+});
+
+// ===== equipment status history lookup =====
+function refreshEqLookupDropdown() {
+  const sel = document.getElementById('eqLookupItem');
+  const current = sel.value;
+  const workEq = equipment.filter(e => (e.category||'מנוף')==='מנוף');
+  fillSelect(sel, workEq.map(e=>e.name), "בחר כלי");
+  if (current && workEq.some(e=>e.name===current)) sel.value = current;
+}
+
+function getAllStatusDatesForEquipment(eqName) {
+  const eq = equipment.find(e => e.name === eqName);
+  const map = {}; // date -> type (only עבד / תקול / ממתין לסידור — skip פנוי, too many/uninteresting)
+  if (eq) {
+    Object.keys(equipmentStatusOverrides).forEach(key => {
+      const parts = key.split('_'); // eq_<id>_<date>
+      if (parts[0] !== 'eq' || Number(parts[1]) !== eq.id) return;
+      const date = parts[2];
+      const dow = new Date(date).getDay();
+      if (dow === 5 || dow === 6) return;
+      const status = equipmentStatusOverrides[key];
+      if (status !== 'פנוי') map[date] = status;
+    });
+  }
+  equipmentDowntimePlans.filter(a => a.name === eqName).forEach(a => {
+    const d = new Date(a.from);
+    const to = new Date(a.to);
+    while (d <= to) {
+      const dow = d.getDay();
+      if (dow !== 5 && dow !== 6) {
+        const dateStr = todayLocalStr(d);
+        if (!map[dateStr]) map[dateStr] = a.type;
+      }
+      d.setDate(d.getDate() + 1);
+    }
+  });
+  // also mark days it worked (from journal), if not already set by an override/plan
+  journal.forEach(e => {
+    if (e.crane === eqName || e.auxTool === eqName) {
+      const dow = new Date(e.date).getDay();
+      if (dow === 5 || dow === 6) return;
+      if (!map[e.date]) map[e.date] = 'עבד';
+    }
+  });
+  return Object.entries(map).sort((a,b) => b[0].localeCompare(a[0]));
+}
+
+function renderEqLookup() {
+  const wrap = document.getElementById('eqLookupWrap');
+  if (!wrap) return;
+  const labelEl = document.getElementById('eqLookupMonthLabel');
+  if (labelEl) {
+    if (eqLookupMonth) {
+      const [y,m] = eqLookupMonth.split('-').map(Number);
+      labelEl.textContent = `${HEBREW_MONTHS[m-1]} ${y}`;
+    } else {
+      labelEl.textContent = 'כל הזמן';
+    }
+  }
+  const eqName = document.getElementById('eqLookupItem').value;
+  if (!eqName) { wrap.innerHTML = '<div class="empty">אין כלים עדיין.</div>'; return; }
+  let dates = getAllStatusDatesForEquipment(eqName);
+  if (eqLookupMonth) dates = dates.filter(([date]) => monthKey(date) === eqLookupMonth);
+  if (!dates.length) { wrap.innerHTML = `<div class="empty">אין נתונים עבור ${eqName}${eqLookupMonth ? ' בחודש זה' : ''}.</div>`; return; }
+  let html = '<table><thead><tr><th>תאריך</th><th>יום</th><th>סטטוס</th></tr></thead><tbody>';
+  dates.forEach(([date, type]) => {
+    const dayName = new Date(date).toLocaleDateString('he-IL', {weekday:'long'});
+    html += `<tr><td>${date}</td><td>${dayName}</td><td><span class="status-pill ${EQ_STATUS_CLASS[type]||'status-worked'}">${type}</span></td></tr>`;
+  });
+  wrap.innerHTML = html + '</tbody></table>';
+}
+document.getElementById('eqLookupItem').addEventListener('change', renderEqLookup);
+document.getElementById('eqLookupPrevMonth').addEventListener('click', () => {
+  const base = eqLookupMonth || new Date().toISOString().slice(0,7);
+  const [y,m] = base.split('-').map(Number);
+  eqLookupMonth = m === 1 ? `${y-1}-12` : `${y}-${String(m-1).padStart(2,'0')}`;
+  renderEqLookup();
+});
+document.getElementById('eqLookupNextMonth').addEventListener('click', () => {
+  const base = eqLookupMonth || new Date().toISOString().slice(0,7);
+  const [y,m] = base.split('-').map(Number);
+  eqLookupMonth = m === 12 ? `${y+1}-01` : `${y}-${String(m+1).padStart(2,'0')}`;
+  renderEqLookup();
+});
+document.getElementById('eqLookupThisMonth').addEventListener('click', () => {
+  eqLookupMonth = new Date().toISOString().slice(0,7);
+  renderEqLookup();
+});
+document.getElementById('eqLookupAllTime').addEventListener('click', () => {
+  eqLookupMonth = null;
+  renderEqLookup();
+});
+
+function refreshEquipDowntimeDropdown() {
+  fillSelect(document.getElementById('ep-name'), equipment.filter(e => (e.category||'מנוף')==='מנוף').map(e=>e.name), "בחר כלי");
+}
+
+document.getElementById('addEquipDowntimeBtn').addEventListener('click', async () => {
+  if (!requireEdit()) return;
+  const name = document.getElementById('ep-name').value;
+  const type = document.getElementById('ep-type').value;
+  const from = document.getElementById('ep-from').value;
+  const to = document.getElementById('ep-to').value;
+  if (!name || !from || !to) { alert("נא למלא כלי, מתאריך ועד תאריך"); return; }
+  equipmentDowntimePlans.unshift({ id: uid(), name, type, from, to });
+  await save(KEYS.equipmentDowntimePlans, equipmentDowntimePlans);
+  document.getElementById('ep-from').value = ''; document.getElementById('ep-to').value = '';
+  renderEquipDowntimePlans();
+  renderEquipmentUtilization(new Date().toISOString().slice(0,7));
+});
+
+async function deleteEquipDowntimePlan(id) {
+  if (!requireEdit()) return;
+  if (!confirm('למחוק את התכנון?')) return;
+  equipmentDowntimePlans = equipmentDowntimePlans.filter(a => a.id !== id);
+  await save(KEYS.equipmentDowntimePlans, equipmentDowntimePlans);
+  renderEquipDowntimePlans();
+}
+window.deleteEquipDowntimePlan = deleteEquipDowntimePlan;
+
+function renderEquipDowntimePlans() {
+  const wrap = document.getElementById('equipDowntimeWrap');
+  if (!wrap) return;
+  if (!equipmentDowntimePlans.length) { wrap.innerHTML = '<div class="empty">אין תכנוני השבתה עדיין.</div>'; return; }
+  let html = '<table><thead><tr><th>כלי</th><th>סוג</th><th>מתאריך</th><th>עד תאריך</th><th></th></tr></thead><tbody>';
+  equipmentDowntimePlans.forEach(a => {
+    html += `<tr><td>${a.name}</td><td><span class="status-pill ${a.type==='תקול'?'status-sick':'status-waiting'}">${a.type}</span></td>
+      <td>${a.from}</td><td>${a.to}</td><td><button class="btn secondary danger" onclick="deleteEquipDowntimePlan(${a.id})">מחק</button></td></tr>`;
+  });
+  wrap.innerHTML = html + '</tbody></table>';
+}
+
+// checks planned downtime for a given equipment+date, returns status string or null
+function getPlannedEquipmentDowntime(eqName, dateStr) {
+  const plan = equipmentDowntimePlans.find(a => a.name === eqName && dateStr >= a.from && dateStr <= a.to);
+  return plan ? plan.type : null;
+}
+
+function renderAbsencePlans() {
+  const wrap = document.getElementById('absencePlanWrap');
+  if (!absencePlans.length) { wrap.innerHTML = '<div class="empty">אין תכנוני היעדרות עדיין.</div>'; return; }
+  let html = '<table><thead><tr><th>שם</th><th>סוג</th><th>מתאריך</th><th>עד תאריך</th><th></th></tr></thead><tbody>';
+  absencePlans.forEach(a => {
+    html += `<tr><td>${a.name}</td><td><span class="status-pill ${a.type==='חופש'?'status-vacation':'status-sick'}">${a.type}</span></td>
+      <td>${a.from}</td><td>${a.to}</td><td><button class="btn secondary danger" onclick="deleteAbsencePlan(${a.id})">מחק</button></td></tr>`;
+  });
+  wrap.innerHTML = html + '</tbody></table>';
+}
+
+function countWorkdaysInRange(from, to) {
+  let count = 0;
+  const d = new Date(from);
+  while (d <= to) {
+    const dow = d.getDay(); // Friday=5, Saturday=6
+    if (dow !== 5 && dow !== 6) count++;
+    d.setDate(d.getDate() + 1);
+  }
+  return count;
+}
+
+function absenceDaysInMonth(personName, monthKeyStr) {
+  const [y,m] = monthKeyStr.split('-').map(Number);
+  const monthStart = new Date(y, m-1, 1), monthEnd = new Date(y, m, 0);
+  let count = 0;
+  absencePlans.filter(a=>a.name===personName).forEach(a => {
+    const from = new Date(Math.max(new Date(a.from), monthStart));
+    const to = new Date(Math.min(new Date(a.to), monthEnd));
+    if (from <= to) count += countWorkdaysInRange(from, to);
+  });
+  return count;
+}
+
+// counts manual "חופש"/"מחלה" marks made directly in the daily attendance grid (attendanceOverrides)
+function gridAbsenceCounts(personId, monthKeyStr) {
+  let vacation = 0, sick = 0;
+  Object.keys(attendanceOverrides).forEach(key => {
+    const [pid, date] = key.split('_');
+    if (Number(pid) !== personId) return;
+    if (monthKey(date) !== monthKeyStr) return;
+    const dow = new Date(date).getDay();
+    if (dow === 5 || dow === 6) return; // exclude Friday/Saturday
+    const status = attendanceOverrides[key];
+    if (status === 'חופש') vacation++;
+    else if (status === 'מחלה') sick++;
+  });
+  return { vacation, sick };
+}
+
+// counts planned (future) absences split by type
+function plannedAbsenceCounts(personName, monthKeyStr) {
+  const [y,m] = monthKeyStr.split('-').map(Number);
+  const monthStart = new Date(y, m-1, 1), monthEnd = new Date(y, m, 0);
+  let vacation = 0, sick = 0;
+  absencePlans.filter(a=>a.name===personName).forEach(a => {
+    const from = new Date(Math.max(new Date(a.from), monthStart));
+    const to = new Date(Math.min(new Date(a.to), monthEnd));
+    if (from <= to) {
+      const days = countWorkdaysInRange(from, to);
+      if (a.type === 'חופש') vacation += days; else if (a.type === 'מחלה') sick += days;
+    }
+  });
+  return { vacation, sick };
+}
+
+// builds a deduplicated date->type map for one person in one month, combining grid marks
+// and planned ranges WITHOUT double-counting a date that appears in both sources.
+// grid marks take priority when both exist for the same date.
+function combinedAbsenceMap(person, monthKeyStr) {
+  const map = {}; // date -> 'חופש' | 'מחלה'
+  Object.keys(attendanceOverrides).forEach(key => {
+    const [pid, date] = key.split('_');
+    if (Number(pid) !== person.id) return;
+    if (monthKey(date) !== monthKeyStr) return;
+    const dow = new Date(date).getDay();
+    if (dow === 5 || dow === 6) return;
+    const status = attendanceOverrides[key];
+    if (status === 'חופש' || status === 'מחלה' || status === 'ממתין לשיבוץ') map[date] = status;
+  });
+  const [y,m] = monthKeyStr.split('-').map(Number);
+  const monthStart = new Date(y, m-1, 1), monthEnd = new Date(y, m, 0);
+  absencePlans.filter(a=>a.name===person.name).forEach(a => {
+    const from = new Date(Math.max(new Date(a.from), monthStart));
+    const to = new Date(Math.min(new Date(a.to), monthEnd));
+    if (from > to) return;
+    const d = new Date(from);
+    while (d <= to) {
+      const dow = d.getDay();
+      if (dow !== 5 && dow !== 6) {
+        const dateStr = todayLocalStr(d);
+        if (!map[dateStr]) map[dateStr] = a.type; // don't overwrite an existing grid mark
+      }
+      d.setDate(d.getDate() + 1);
+    }
+  });
+  return map;
+}
+
+function combinedAbsenceCounts(person, monthKeyStr) {
+  const map = combinedAbsenceMap(person, monthKeyStr);
+  let vacation = 0, sick = 0, waiting = 0;
+  Object.values(map).forEach(type => { if (type === 'חופש') vacation++; else if (type === 'מחלה') sick++; else if (type === 'ממתין לשיבוץ') waiting++; });
+  return { vacation, sick, waiting };
+}
+
+function renderAttendanceMonthlySummary() {
+  if (!people.length) { document.getElementById('attendanceMonthlySummaryWrap').innerHTML = '<div class="empty">אין עובדים עדיין.</div>'; return; }
+  const monthsSet = new Set();
+  journal.forEach(e => monthsSet.add(monthKey(e.date)));
+  absencePlans.forEach(a => { monthsSet.add(a.from.slice(0,7)); monthsSet.add(a.to.slice(0,7)); });
+  Object.keys(attendanceOverrides).forEach(key => { const date = key.split('_')[1]; monthsSet.add(monthKey(date)); });
+  const months = Array.from(monthsSet).sort();
+  if (!months.length) { document.getElementById('attendanceMonthlySummaryWrap').innerHTML = '<div class="empty">אין נתונים עדיין.</div>'; return; }
+
+  let html = '<table><thead><tr><th>שם</th>' + months.map(mk => { const [y,m]=mk.split('-').map(Number); return `<th>${HEBREW_MONTHS[m-1]} ${y}</th>`; }).join('') + '</tr></thead><tbody>';
+  people.forEach(p => {
+    html += `<tr><td>${p.name}</td>`;
+    months.forEach(mk => {
+      const workDays = journal.filter(e => monthKey(e.date)===mk && (e.operator===p.name || e.lead===p.name || (e.bobcatOperator && e.bobcatOperator.split(',').map(s=>s.trim()).includes(p.name)) || (e.team && e.team.split(',').map(s=>s.trim()).includes(p.name)))).length;
+      const combined = combinedAbsenceCounts(p, mk);
+      const totalAbsence = combined.vacation + combined.sick;
+      const totalHours = getTotalWorkHoursInMonth(p.name, mk);
+      html += `<td>${workDays} עבודה / ${totalAbsence} היעדרות<br><span style="color:var(--amber); font-weight:700;">${totalHours} ש' עבודה</span></td>`;
+    });
+    html += '</tr>';
+  });
+  document.getElementById('attendanceMonthlySummaryWrap').innerHTML = html + '</tbody></table>';
+}
+
+let absSummaryMonth = new Date().toISOString().slice(0,7);
+
+function renderAbsenceSummaryTable() {
+  const wrap = document.getElementById('absenceSummaryWrap');
+  if (!wrap) return;
+  const labelEl = document.getElementById('absSummaryMonthLabel');
+  if (labelEl) {
+    const [y,m] = absSummaryMonth.split('-').map(Number);
+    labelEl.textContent = `${HEBREW_MONTHS[m-1]} ${y}`;
+  }
+  if (!people.length) { wrap.innerHTML = '<div class="empty">אין עובדים עדיין.</div>'; return; }
+
+  let html = '<table><thead><tr><th>שם</th><th>ימי חופש</th><th>ימי מחלה</th><th>ממתין לשיבוץ</th><th>סה"כ היעדרות</th></tr></thead><tbody>';
+  people.forEach(p => {
+    const combined = combinedAbsenceCounts(p, absSummaryMonth);
+    const total = combined.vacation + combined.sick + combined.waiting;
+    html += `<tr><td>${p.name}</td>
+      <td><span class="status-pill status-vacation">${combined.vacation}</span></td>
+      <td><span class="status-pill status-sick">${combined.sick}</span></td>
+      <td><span class="status-pill status-waiting">${combined.waiting}</span></td>
+      <td style="font-weight:700;">${total}</td></tr>`;
+  });
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+document.getElementById('absSummaryPrevMonth').addEventListener('click', () => {
+  const [y,m] = absSummaryMonth.split('-').map(Number);
+  absSummaryMonth = m === 1 ? `${y-1}-12` : `${y}-${String(m-1).padStart(2,'0')}`;
+  renderAbsenceSummaryTable();
+});
+document.getElementById('absSummaryNextMonth').addEventListener('click', () => {
+  const [y,m] = absSummaryMonth.split('-').map(Number);
+  absSummaryMonth = m === 12 ? `${y+1}-01` : `${y}-${String(m+1).padStart(2,'0')}`;
+  renderAbsenceSummaryTable();
+});
+document.getElementById('absSummaryThisMonth').addEventListener('click', () => {
+  absSummaryMonth = new Date().toISOString().slice(0,7);
+  renderAbsenceSummaryTable();
+});
+
+document.getElementById('prevDay').addEventListener('click', () => { attDate = shiftDate(attDate,-1); renderAttendance(); renderEquipmentStatusTable(); });
+document.getElementById('nextDay').addEventListener('click', () => { attDate = shiftDate(attDate,1); renderAttendance(); renderEquipmentStatusTable(); });
+document.getElementById('todayBtn').addEventListener('click', () => { attDate = todayLocalStr(); renderAttendance(); renderEquipmentStatusTable(); });
+function shiftDate(d, days) { const dt = new Date(d); dt.setDate(dt.getDate()+days); return todayLocalStr(dt); }
+
+const HEBREW_MONTHS = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+
+function monthKey(dateStr) { return dateStr.slice(0,7); } // YYYY-MM
+
+// merges dailyFinancials (aggregate history) with journal (detailed entries).
+// For any date that has journal entries, those take priority (summed) since they're
+// more accurate/detailed; dailyFinancials fills in dates with no journal detail.
+// This means any NEW journal entry you add automatically flows into all dashboard totals.
+function getMergedFinancials() {
+  const byDate = {};
+  dailyFinancials.forEach(e => { byDate[e.date] = { date: e.date, revenue: e.revenue||0, expense: e.expense||0 }; });
+  const journalByDate = {};
+  journal.forEach(e => {
+    if (!journalByDate[e.date]) journalByDate[e.date] = { date: e.date, revenue: 0, expense: 0 };
+    journalByDate[e.date].revenue += (e.revenue||0);
+    journalByDate[e.date].expense += totalExpense(e);
+  });
+  Object.keys(journalByDate).forEach(date => { byDate[date] = journalByDate[date]; });
+  return Object.values(byDate);
+}
+function isWeekday(dateStr) { const d = new Date(dateStr).getDay(); return d !== 5 && d !== 6; } // Fri=5, Sat=6
+
+let dashDate = todayLocalStr();
+let lastKnownRealToday = dashDate; // tracks the real-world "today" as of the last check
+
+function autoAdvanceDashDate() {
+  const realToday = todayLocalStr();
+  if (realToday !== lastKnownRealToday) {
+    // the real-world day has changed (e.g. page left open past midnight).
+    // Only auto-advance dashDate if the user was viewing "today" and hadn't manually navigated elsewhere.
+    if (dashDate === lastKnownRealToday) {
+      dashDate = realToday;
+    }
+    lastKnownRealToday = realToday;
+  }
+}
+
+function relativeDayLabel(dateStr) {
+  const today = todayLocalStr();
+  const y = new Date(); y.setDate(y.getDate()-1); const yesterday = todayLocalStr(y);
+  const t = new Date(); t.setDate(t.getDate()+1); const tomorrow = todayLocalStr(t);
+  if (dateStr === today) return 'היום';
+  if (dateStr === yesterday) return 'אתמול';
+  if (dateStr === tomorrow) return 'מחר';
+  return `ב-${new Date(dateStr).toLocaleDateString('he-IL')}`;
+}
+
+function renderDashDayView() {
+  const dateObj = new Date(dashDate);
+  document.getElementById('dashDateLabel').textContent = dateObj.toLocaleDateString('he-IL', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+
+  const peopleWrap = document.getElementById('todaySummary');
+  let html = '';
+  if (people.length) {
+    html += '<table><thead><tr><th>שם</th><th>תפקיד</th><th>סטטוס</th><th>שעות עבודה</th><th>פרויקט</th></tr></thead><tbody>';
+    people.forEach(p => {
+      const status = getAttendanceStatus(p.id, p.name, dashDate);
+      const hours = status === 'עבד' ? (getWorkHours(p.name, dashDate) || '—') : '—';
+      const assignedEntry = journal.find(j => j.date === dashDate && (
+        j.operator === p.name || j.lead === p.name ||
+        (j.bobcatOperator && j.bobcatOperator.split(',').map(s=>s.trim()).includes(p.name)) ||
+        (j.team && j.team.split(',').map(s=>s.trim()).includes(p.name))
+      ));
+      const projectName = assignedEntry ? assignedEntry.project : '—';
+      html += `<tr><td>${p.name}</td><td>${p.roles.join(', ')}</td><td><span class="status-pill ${getStatusClass(status)}">${status}</span></td><td style="font-size:11.5px;">${hours}</td><td style="font-size:11.5px;">${projectName}</td></tr>`;
+    });
+    html += '</tbody></table>';
+  } else {
+    html = '<div class="empty">אין עובדים עדיין.</div>';
+  }
+  peopleWrap.innerHTML = html;
+
+  const eqWrap = document.getElementById('dashEquipmentStatus');
+  const workEq = equipment.filter(e => (e.category || 'מנוף') === 'מנוף');
+  let eqHtml = '';
+  if (workEq.length) {
+    eqHtml += '<table><thead><tr><th>דגם</th><th>סטטוס</th><th>פרויקט</th></tr></thead><tbody>';
+    workEq.forEach(eq => {
+      const status = getEquipmentStatus(eq.id, eq.name, dashDate);
+      const assignedEntry = journal.find(j => j.date === dashDate && (j.crane === eq.name || j.auxTool === eq.name));
+      const projectName = assignedEntry ? assignedEntry.project : '—';
+      eqHtml += `<tr><td>${eq.name}</td><td><span class="status-pill ${EQ_STATUS_CLASS[status]}">${status}</span></td><td style="font-size:11.5px;">${projectName}</td></tr>`;
+    });
+    eqHtml += '</tbody></table>';
+  } else {
+    eqHtml = '<div class="empty">אין כלי עבודה עדיין.</div>';
+  }
+  eqWrap.innerHTML = eqHtml;
+
+  // projects active on this date: any journal entry for this date with a crane or team assigned
+  const activeProjWrap = document.getElementById('dashActiveProjects');
+  if (activeProjWrap) {
+    const activeToday = journal.filter(j => j.date === dashDate && (j.crane || j.team));
+    const projectNames = [...new Set(activeToday.map(j => j.project))];
+    if (projectNames.length) {
+      activeProjWrap.innerHTML = '<div style="display:flex; flex-wrap:wrap; gap:6px;">' +
+        projectNames.map(n => `<span class="status-pill status-active">${n}</span>`).join('') + '</div>';
+    } else {
+      activeProjWrap.innerHTML = '<div class="empty">אין פרויקטים עם מנוף/צוות משובץ ביום זה.</div>';
+    }
+  }
+}
+
+function renderFinDayView() {
+  const dateObj = new Date(dashDate);
+  document.getElementById('finDateLabel').textContent = dateObj.toLocaleDateString('he-IL', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+  const merged = getMergedFinancials();
+  const entry = merged.find(e => e.date === dashDate);
+  const rev = entry ? (entry.revenue||0) : 0;
+  const exp = entry ? (entry.expense||0) : 0;
+  const profit = rev - exp;
+  const items = [
+    { label: 'הכנסה ליום זה', value: fmtCurrency(rev), color: 'var(--blue)' },
+    { label: 'הוצאה ליום זה', value: fmtCurrency(exp), color: 'var(--red)' },
+    { label: 'רווח ליום זה', value: fmtCurrency(profit), color: profit>=0 ? 'var(--green)' : 'var(--red)' },
+  ];
+  document.getElementById('finDayGrid').innerHTML = items.map(k => `<div class="kpi"><p class="label">${k.label}</p><p class="value" style="color:${k.color}">${k.value}</p></div>`).join('');
+}
+
+function changeDashDate(newDate) {
+  dashDate = newDate;
+  renderDashDayView();
+  renderFinDayView();
+}
+document.getElementById('dashPrevDay').addEventListener('click', () => { const d = new Date(dashDate); d.setDate(d.getDate()-1); changeDashDate(todayLocalStr(d)); });
+document.getElementById('dashNextDay').addEventListener('click', () => { const d = new Date(dashDate); d.setDate(d.getDate()+1); changeDashDate(todayLocalStr(d)); });
+document.getElementById('dashTodayBtn').addEventListener('click', () => { changeDashDate(todayLocalStr()); });
+document.getElementById('finPrevDay').addEventListener('click', () => { const d = new Date(dashDate); d.setDate(d.getDate()-1); changeDashDate(todayLocalStr(d)); });
+document.getElementById('finNextDay').addEventListener('click', () => { const d = new Date(dashDate); d.setDate(d.getDate()+1); changeDashDate(todayLocalStr(d)); });
+document.getElementById('finTodayBtn').addEventListener('click', () => { changeDashDate(todayLocalStr()); });
+
+function renderKPIs() {
+  // full-period financial totals — scoped to the CURRENT CALENDAR YEAR only (resets each January)
+  const financialSourceAll = getMergedFinancials();
+  const today = new Date();
+  const currentYear = today.getFullYear();
+  const financialSource = financialSourceAll.filter(e => new Date(e.date).getFullYear() === currentYear);
+  const totalRevenue = financialSource.reduce((s,e) => s + (e.revenue||0), 0);
+  const totalExpenseAll = financialSource.reduce((s,e) => s + (e.expense||0), 0);
+  const activeProjects = projects.filter(p => p.status === 'פעיל').length;
+  const todayStr = todayLocalStr(today);
+  const currentMonthKey = todayStr.slice(0,7);
+
+  // cumulative overhead: count distinct months touched by financial data THIS YEAR that are <= current month
+  const monthsSet = new Set();
+  const yearStart = `${currentYear}-01`;
+  const startMonth = financialSource.length ? financialSource.map(e=>e.date).sort()[0].slice(0,7) : currentMonthKey;
+  let cursor = startMonth > yearStart ? startMonth : yearStart;
+  while (cursor <= currentMonthKey) {
+    monthsSet.add(cursor);
+    const [y,m] = cursor.split('-').map(Number);
+    cursor = m === 12 ? `${y+1}-01` : `${y}-${String(m+1).padStart(2,'0')}`;
+  }
+  const cumulativeOverhead = monthsSet.size * overheadAmount;
+  const finalNetProfit = totalRevenue - totalExpenseAll - cumulativeOverhead;
+
+  // this month
+  const monthRevenue = financialSource.filter(e=>monthKey(e.date)===currentMonthKey).reduce((s,e)=>s+(e.revenue||0),0);
+  const monthExpense = financialSource.filter(e=>monthKey(e.date)===currentMonthKey).reduce((s,e)=>s+(e.expense||0),0);
+  const monthProfit = monthRevenue - monthExpense;
+
+  // this week (Sun-Sat)
+  const dow = today.getDay();
+  const weekStart = new Date(today); weekStart.setDate(today.getDate()-dow);
+  const weekEnd = new Date(weekStart); weekEnd.setDate(weekStart.getDate()+6);
+  const wsStr = todayLocalStr(weekStart), weStr = todayLocalStr(weekEnd);
+  const weekRevenue = financialSource.filter(e=>e.date>=wsStr && e.date<=weStr).reduce((s,e)=>s+(e.revenue||0),0);
+  const dailyAvg = weekRevenue / 5;
+
+  // equipment license alerts (within 60 days) — work equipment only, not private vehicles
+  const workEquipment = equipment.filter(e => (e.category || 'מנוף') === 'מנוף');
+  const in60 = new Date(today); in60.setDate(today.getDate()+60);
+  const licenseAlerts = workEquipment.filter(e => e.license && new Date(e.license) <= in60).length;
+
+  const kpis1 = [
+    { label: `סה"כ הכנסות (שנת ${currentYear})`, value: fmtCurrency(totalRevenue), color: 'var(--blue)' },
+    { label: `סה"כ הוצאות תפעוליות (שנת ${currentYear})`, value: fmtCurrency(totalExpenseAll), color: 'var(--red)' },
+    { label: 'תקורה מצטברת (מתחילת השנה)', value: fmtCurrency(cumulativeOverhead), color: 'var(--red)' },
+    { label: 'רווח נטו סופי (שנה נוכחית)', value: fmtCurrency(finalNetProfit), color: 'var(--green)' },
+    { label: 'פרויקטים פעילים כעת', value: activeProjects, color: 'var(--navy)' },
+  ];
+  const kpis2 = [
+    { label: 'הכנסת החודש הנוכחי', value: fmtCurrency(monthRevenue), color: 'var(--amber)' },
+    { label: 'הוצאת החודש הנוכחי', value: fmtCurrency(monthExpense), color: 'var(--red)' },
+    { label: 'רווח החודש (לפני תקורה)', value: fmtCurrency(monthProfit), color: 'var(--green)' },
+    { label: 'הכנסה שבועית בפועל', value: fmtCurrency(weekRevenue), color: 'var(--blue)' },
+    { label: 'ממוצע יומי (שבוע ÷ 5)', value: fmtCurrency(dailyAvg), color: 'var(--amber)' },
+    { label: 'רישיונות ציוד לחידוש (60 יום)', value: licenseAlerts, color: 'var(--red)' },
+  ];
+  document.getElementById('kpiGrid1').innerHTML = kpis1.map(k => `<div class="kpi"><p class="label">${k.label}</p><p class="value" style="color:${k.color}">${k.value}</p></div>`).join('');
+  document.getElementById('kpiGrid2').innerHTML = kpis2.map(k => `<div class="kpi"><p class="label">${k.label}</p><p class="value" style="color:${k.color}">${k.value}</p></div>`).join('');
+
+  const workingToday = people.filter(p => didPersonWork(p.name, dashDate)).length;
+  const eqWorkingToday = workEquipment.filter(e => journal.some(j => j.date===dashDate && (j.crane===e.name || j.auxTool===e.name))).length;
+  const dayLabel = relativeDayLabel(dashDate);
+
+  document.getElementById('todayWorkersCard').innerHTML =
+    `<p style="font-size:18px; font-weight:700; color:#15803D; text-align:center; margin:0;">👷 ${workingToday} מתוך ${people.length} עובדים עובדים ${dayLabel}</p>`;
+  document.getElementById('todayEquipmentCard').innerHTML =
+    `<p style="font-size:18px; font-weight:700; color:#1D4ED8; text-align:center; margin:0;">🏗️ ${eqWorkingToday} מתוך ${workEquipment.length} כלי עבודה עובדים ${dayLabel}</p>`;
+
+  renderDashDayView();
+  renderFinDayView();
+
+  renderMonthlyTable(currentMonthKey);
+  renderEquipmentUtilization();
+  renderEquipmentRevenue();
+  renderProjectPL();
+  renderWeeklyTable();
+  renderDailyViewTable();
+}
+
+function renderMonthlyTable(currentMonthKey) {
+  const financialSource = getMergedFinancials();
+  const byMonth = {};
+  financialSource.forEach(e => {
+    const mk = monthKey(e.date);
+    if (!byMonth[mk]) byMonth[mk] = { revenue:0, expense:0 };
+    byMonth[mk].revenue += (e.revenue||0);
+    byMonth[mk].expense += (e.expense||0);
+  });
+  const monthsSet = new Set(Object.keys(byMonth));
+  monthsSet.add(currentMonthKey); // always show the current calendar month, even if still empty
+  if (!byMonth[currentMonthKey]) byMonth[currentMonthKey] = { revenue: 0, expense: 0 };
+  const months = Array.from(monthsSet).sort();
+  let html = '<table><thead><tr><th>חודש</th><th>הכנסה</th><th>הוצאה</th><th>רווח</th><th>תקורה</th><th>רווח נטו</th></tr></thead><tbody>';
+  let totRev=0, totExp=0, totOh=0, totNet=0;
+  months.forEach(mk => {
+    const [y,m] = mk.split('-').map(Number);
+    const rev = byMonth[mk].revenue, exp = byMonth[mk].expense, profit = rev-exp;
+    const oh = mk <= currentMonthKey ? overheadAmount : 0;
+    const net = profit - oh;
+    totRev+=rev; totExp+=exp; totOh+=oh; totNet+=net;
+    const isCurrent = mk === currentMonthKey;
+    html += `<tr style="${isCurrent?'background:#FEF3C7; font-weight:700;':''}"><td>${HEBREW_MONTHS[m-1]} ${y}${isCurrent?' (נוכחי)':''}</td><td>${fmtCurrency(rev)}</td><td>${fmtCurrency(exp)}</td>
+      <td class="${profit>=0?'profit-pos':'profit-neg'}">${fmtCurrency(profit)}</td><td>${fmtCurrency(oh)}</td>
+      <td class="${net>=0?'profit-pos':'profit-neg'}">${fmtCurrency(net)}</td></tr>`;
+  });
+  html += `<tr style="font-weight:700; background:#F3F4F6;"><td>סה"כ</td><td>${fmtCurrency(totRev)}</td><td>${fmtCurrency(totExp)}</td>
+    <td>${fmtCurrency(totRev-totExp)}</td><td>${fmtCurrency(totOh)}</td><td>${fmtCurrency(totNet)}</td></tr>`;
+  document.getElementById('monthlyTableWrap').innerHTML = html + '</tbody></table>';
+}
+
+let equipUtilMonth = new Date().toISOString().slice(0,7);
+
+function renderEquipmentUtilization() {
+  const currentMonthKey = equipUtilMonth;
+  const labelEl = document.getElementById('equipUtilMonthLabel');
+  if (labelEl) {
+    const [ly,lm] = currentMonthKey.split('-').map(Number);
+    labelEl.textContent = `${HEBREW_MONTHS[lm-1]} ${ly}`;
+  }
+  const workEquipment = equipment.filter(e => (e.category || 'מנוף') === 'מנוף');
+  if (!workEquipment.length) { document.getElementById('equipUtilWrap').innerHTML = '<div class="empty">אין ציוד עדיין.</div>'; return; }
+  const [y,m] = currentMonthKey.split('-').map(Number);
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const today = new Date();
+  const isCurrentMonth = currentMonthKey === today.toISOString().slice(0,7);
+  const isFutureMonth = currentMonthKey > today.toISOString().slice(0,7);
+  const lastDayToCount = isFutureMonth ? 0 : (isCurrentMonth ? today.getDate() : daysInMonth);
+  let workdaysSoFar = 0;
+  for (let d=1; d<=lastDayToCount; d++) {
+    const wd = new Date(y, m-1, d).getDay();
+    if (wd !== 5 && wd !== 6) workdaysSoFar++;
+  }
+  let html = '<table><thead><tr><th>דגם</th><th>ימי עבודה בחודש</th><th>% ניצול</th><th>% עבד</th><th>% תקול</th><th>% ממתין לסידור</th></tr></thead><tbody>';
+  workEquipment.forEach(eq => {
+    const workDays = journal.filter(e => monthKey(e.date)===currentMonthKey && (e.crane===eq.name || e.auxTool===eq.name)).length;
+    const pct = workdaysSoFar ? Math.round((workDays/workdaysSoFar)*1000)/10 : 0;
+
+    // status breakdown across relevant days in the selected month
+    let cWorked=0, cBroken=0, cWaiting=0, cTotal=0;
+    for (let d=1; d<=lastDayToCount; d++) {
+      const wd = new Date(y, m-1, d).getDay();
+      if (wd === 5 || wd === 6) continue;
+      const dateStr = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const status = getEquipmentStatus(eq.id, eq.name, dateStr);
+      if (status === 'עבד') cWorked++;
+      else if (status === 'תקול') cBroken++;
+      else if (status === 'ממתין לסידור') cWaiting++;
+      cTotal++;
+    }
+    const pctWorked = cTotal ? Math.round((cWorked/cTotal)*1000)/10 : 0;
+    const pctBroken = cTotal ? Math.round((cBroken/cTotal)*1000)/10 : 0;
+    const pctWaiting = cTotal ? Math.round((cWaiting/cTotal)*1000)/10 : 0;
+
+    html += `<tr><td>${eq.name}</td><td>${workDays}</td><td>${pct}%</td>
+      <td style="color:#15803D; font-weight:600;">${pctWorked}%</td>
+      <td style="color:#B91C1C; font-weight:600;">${pctBroken}%</td>
+      <td style="color:#B45309; font-weight:600;">${pctWaiting}%</td></tr>`;
+  });
+  document.getElementById('equipUtilWrap').innerHTML = html + '</tbody></table>';
+}
+document.getElementById('equipUtilPrevMonth').addEventListener('click', () => {
+  const [y,m] = equipUtilMonth.split('-').map(Number);
+  equipUtilMonth = m === 1 ? `${y-1}-12` : `${y}-${String(m-1).padStart(2,'0')}`;
+  renderEquipmentUtilization();
+});
+document.getElementById('equipUtilNextMonth').addEventListener('click', () => {
+  const [y,m] = equipUtilMonth.split('-').map(Number);
+  equipUtilMonth = m === 12 ? `${y+1}-01` : `${y}-${String(m+1).padStart(2,'0')}`;
+  renderEquipmentUtilization();
+});
+document.getElementById('equipUtilThisMonth').addEventListener('click', () => {
+  equipUtilMonth = new Date().toISOString().slice(0,7);
+  renderEquipmentUtilization();
+});
+
+let equipRevenueMonth = new Date().toISOString().slice(0,7);
+
+function renderEquipmentRevenue() {
+  const wrap = document.getElementById('equipRevenueWrap');
+  if (!wrap) return;
+  const labelEl = document.getElementById('eqRevMonthLabel');
+  if (labelEl) {
+    const [y,m] = equipRevenueMonth.split('-').map(Number);
+    labelEl.textContent = `${HEBREW_MONTHS[m-1]} ${y}`;
+  }
+  const workEquipment = equipment.filter(e => (e.category || 'מנוף') === 'מנוף' && e.name !== 'בובקט 1' && e.name !== 'בובקט 2');
+  if (!workEquipment.length) { wrap.innerHTML = '<div class="empty">אין ציוד עדיין.</div>'; return; }
+  let html = '<table><thead><tr><th>דגם</th><th>ימי עבודה</th><th>הכנסה</th></tr></thead><tbody>';
+  let totalDaysAll = 0, totalRevenueAll = 0;
+  workEquipment.forEach(eq => {
+    const entriesForEq = journal.filter(e => (e.crane===eq.name || e.auxTool===eq.name) && monthKey(e.date)===equipRevenueMonth);
+    const days = entriesForEq.length;
+    const revenue = entriesForEq.reduce((s,e)=>s+(e.revenue||0),0);
+    totalDaysAll += days; totalRevenueAll += revenue;
+    html += `<tr><td>${eq.name}</td><td>${days}</td><td style="font-weight:600;">${fmtCurrency(revenue)}</td></tr>`;
+  });
+  html += `<tr style="background:#F3F4F6; font-weight:700;"><td>סה"כ</td><td>${totalDaysAll}</td><td>${fmtCurrency(totalRevenueAll)}</td></tr>`;
+  wrap.innerHTML = html + '</tbody></table>';
+}
+document.getElementById('eqRevPrevMonth').addEventListener('click', () => {
+  const [y,m] = equipRevenueMonth.split('-').map(Number);
+  equipRevenueMonth = m === 1 ? `${y-1}-12` : `${y}-${String(m-1).padStart(2,'0')}`;
+  renderEquipmentRevenue();
+});
+document.getElementById('eqRevNextMonth').addEventListener('click', () => {
+  const [y,m] = equipRevenueMonth.split('-').map(Number);
+  equipRevenueMonth = m === 12 ? `${y+1}-01` : `${y}-${String(m+1).padStart(2,'0')}`;
+  renderEquipmentRevenue();
+});
+document.getElementById('eqRevThisMonth').addEventListener('click', () => {
+  equipRevenueMonth = new Date().toISOString().slice(0,7);
+  renderEquipmentRevenue();
+});
+
+function renderProjectPL() {
+  if (!projects.length) { document.getElementById('projectPLWrap').innerHTML = '<div class="empty">אין פרויקטים עדיין.</div>'; return; }
+  const monthsSet = new Set();
+  journal.forEach(e => monthsSet.add(monthKey(e.date)));
+  const months = Array.from(monthsSet).sort();
+  if (!months.length) { document.getElementById('projectPLWrap').innerHTML = '<div class="empty">אין נתונים עדיין.</div>'; return; }
+
+  let html = '<table><thead><tr><th>פרויקט</th>' + months.map(mk => { const [y,m]=mk.split('-').map(Number); return `<th>${HEBREW_MONTHS[m-1]} ${y}</th>`; }).join('') + '<th>סה"כ</th></tr></thead><tbody>';
+  projects.forEach(p => {
+    html += `<tr><td>${p.name}</td>`;
+    let totalProfit = 0;
+    months.forEach(mk => {
+      const entries = journal.filter(e => e.project === p.name && monthKey(e.date) === mk);
+      const rev = entries.reduce((s,e)=>s+(e.revenue||0),0);
+      const exp = entries.reduce((s,e)=>s+totalExpense(e),0);
+      const profit = rev - exp;
+      totalProfit += profit;
+      if (entries.length) {
+        html += `<td class="${profit>=0?'profit-pos':'profit-neg'}">${fmtCurrency(profit)}</td>`;
+      } else {
+        html += '<td style="color:var(--muted);">—</td>';
+      }
+    });
+    html += `<td class="${totalProfit>=0?'profit-pos':'profit-neg'}" style="font-weight:700;">${fmtCurrency(totalProfit)}</td>`;
+    html += '</tr>';
+  });
+  document.getElementById('projectPLWrap').innerHTML = html + '</tbody></table>';
+}
+
+function renderWeeklyTable() {
+  const financialSource = getMergedFinancials();
+  const byDate = {};
+  financialSource.forEach(e => { byDate[e.date] = { revenue: (byDate[e.date]?.revenue||0)+(e.revenue||0), expense: (byDate[e.date]?.expense||0)+(e.expense||0) }; });
+
+  const today = new Date();
+  const dow = today.getDay();
+  const thisWeekStart = new Date(today); thisWeekStart.setDate(today.getDate()-dow);
+
+  let html = '<table><thead><tr><th>שבוע (תחילת)</th><th>הכנסה</th><th>הוצאה</th><th>ימים עם נתונים</th></tr></thead><tbody>';
+  for (let w = -7; w <= 0; w++) {
+    const ws = new Date(thisWeekStart); ws.setDate(thisWeekStart.getDate() + w*7);
+    let rev=0, exp=0, days=0;
+    for (let d=0; d<7; d++) {
+      const dt = new Date(ws); dt.setDate(ws.getDate()+d);
+      const key = todayLocalStr(dt);
+      if (byDate[key]) { rev += byDate[key].revenue; exp += byDate[key].expense; days++; }
+    }
+    const isCurrent = w === 0;
+    html += `<tr style="${isCurrent?'background:#FEF3C7; font-weight:700;':''}"><td>${ws.toLocaleDateString('he-IL')}${isCurrent?' (נוכחי)':''}</td><td>${fmtCurrency(rev)}</td><td>${fmtCurrency(exp)}</td><td>${days}</td></tr>`;
+  }
+  document.getElementById('weeklyTableWrap').innerHTML = html + '</tbody></table>';
+}
+
+function renderDailyViewTable() {
+  const financialSource = getMergedFinancials();
+  const byDate = {};
+  financialSource.forEach(e => { byDate[e.date] = { revenue: (byDate[e.date]?.revenue||0)+(e.revenue||0), expense: (byDate[e.date]?.expense||0)+(e.expense||0) }; });
+
+  const today = new Date();
+  let html = '<table><thead><tr><th>תאריך</th><th>הכנסה</th><th>הוצאה</th><th>רווח</th></tr></thead><tbody>';
+  for (let i = -14; i <= 6; i++) {
+    const dt = new Date(today); dt.setDate(today.getDate()+i);
+    const key = todayLocalStr(dt);
+    const data = byDate[key] || {revenue:0, expense:0};
+    const profit = data.revenue - data.expense;
+    const isToday = i === 0;
+    html += `<tr style="${isToday?'background:#FEF3C7; font-weight:700;':''}"><td>${dt.toLocaleDateString('he-IL', {weekday:'short', day:'numeric', month:'numeric'})}${isToday?' (היום)':''}</td>
+      <td>${fmtCurrency(data.revenue)}</td><td>${fmtCurrency(data.expense)}</td>
+      <td class="${profit>=0?'profit-pos':'profit-neg'}">${fmtCurrency(profit)}</td></tr>`;
+  }
+  document.getElementById('dailyViewTableWrap').innerHTML = html + '</tbody></table>';
+}
+
+function renderCharts() {
+  const byProject = {};
+  journal.forEach(e => {
+    if (!byProject[e.project]) byProject[e.project] = { revenue:0, expense:0 };
+    byProject[e.project].revenue += (e.revenue||0);
+    byProject[e.project].expense += totalExpense(e);
+  });
+  const projNames = Object.keys(byProject);
+  if (projChart) projChart.destroy();
+  projChart = new Chart(document.getElementById('projChart'), {
+    type: 'bar',
+    data: { labels: projNames.length?projNames:['אין נתונים'], datasets: [
+      { label:'הכנסה', data: projNames.map(p=>byProject[p].revenue), backgroundColor:'#2563EB', borderRadius:4 },
+      { label:'הוצאה', data: projNames.map(p=>byProject[p].expense), backgroundColor:'#DC2626', borderRadius:4 },
+    ]},
+    options: { responsive:true, maintainAspectRatio:false, scales:{y:{beginAtZero:true}} }
+  });
+
+  const activeCount = projects.filter(p=>p.status==='פעיל').length;
+  const inactiveCount = projects.filter(p=>p.status!=='פעיל').length;
+  if (statusChart) statusChart.destroy();
+  statusChart = new Chart(document.getElementById('statusChart'), {
+    type: 'pie',
+    data: { labels:['פעיל','לא פעיל'], datasets:[{ data:[activeCount,inactiveCount], backgroundColor:['#16A34A','#9CA3AF'] }] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}} }
+  });
+
+  const financialSource = getMergedFinancials();
+  const byDate = {};
+  financialSource.forEach(e => { byDate[e.date] = (byDate[e.date]||0) + (e.revenue||0); });
+  const dates = Object.keys(byDate).sort();
+  if (trendChart) trendChart.destroy();
+  trendChart = new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: { labels: dates.length?dates:['אין נתונים'], datasets:[{ label:'הכנסה יומית', data: dates.map(d=>byDate[d]), borderColor:'#D97706', backgroundColor:'rgba(217,119,6,.15)', fill:true, tension:.3 }]},
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}} }
+  });
+}
+
+document.getElementById('overheadInput').addEventListener('change', async (e) => {
+  overheadAmount = Number(e.target.value) || 0;
+  await save(KEYS.overhead, overheadAmount);
+  renderKPIs();
+});
+
+function renderAll() {
+  autoAdvanceDashDate();
+  updateEditModeUI();
+  document.getElementById('overheadInput').value = overheadAmount;
+  refreshDropdowns();
+  refreshAbsencePlanDropdown();
+  refreshEquipDowntimeDropdown();
+  refreshAbsLookupDropdown();
+  renderAbsLookup();
+  refreshEqLookupDropdown();
+  renderEqLookup();
+  renderJournalTable();
+  renderJournalGrid();
+  renderDailyRevenueTable();
+  renderProjectsTable();
+  renderPeopleTable();
+  renderEquipmentTable();
+  renderSubcontractorsTable();
+  renderAttendance();
+  renderEquipmentStatusTable();
+  renderAbsencePlans();
+  renderEquipDowntimePlans();
+  renderAttendanceMonthlySummary();
+  renderAbsenceSummaryTable();
+  renderKPIs();
+  renderCharts();
+}
+
+const tabIds = ['dashboard','journal','dailyrevenue','projects','people','attendance'];
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const target = tab.dataset.tab;
+    tabIds.forEach(id => document.getElementById(id+'-tab').style.display = id===target ? 'block' : 'none');
+    if (target === 'dashboard') renderCharts();
+  });
+});
+</script>
+</body>
+</html>
